@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches AppTheme.light.colorScheme.surface so the native splash and the
+         Flutter splash share one background and no white flash appears. -->
+    <color name="splash_background">#F5FBF7</color>
+</resources>
