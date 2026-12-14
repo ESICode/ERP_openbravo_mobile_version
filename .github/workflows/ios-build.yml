@@ -1,0 +1,149 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      erp_base_url:
+        description: 'ERP base URL, e.g. https://erp.example.com/btv. Empty = repository variable ERP_BASE_URL'
+        required: false
+        type: string
+      api_base_url:
+        description: 'Full middleware URL (wins over host/port). Empty = repository variable'
+        required: false
+        type: string
+      api_scheme:
+        description: 'Middleware scheme (http or https)'
+        required: false
+        type: string
+      api_host:
+        description: 'Middleware host, e.g. 192.168.242.47'
+        required: false
+        type: string
+      api_port:
+        description: 'Middleware port, e.g. 8081'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      # The app has no compiled-in hosts: a build without a configuration only
+      # shows a setup screen. Dispatch inputs win, then repository variables.
+      # Nothing is read from the repository, so no host is ever committed.
+      - name: Write build configuration
+        env:
+          ERP_BASE_URL: ${{ inputs.erp_base_url || vars.ERP_BASE_URL }}
+          API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL }}
+          API_SCHEME: ${{ inputs.api_scheme || vars.API_SCHEME }}
+          API_HOST: ${{ inputs.api_host || vars.API_HOST }}
+          API_PORT: ${{ inputs.api_port || vars.API_PORT }}
+        run: |
+          if [ -z "$ERP_BASE_URL" ]; then
+            echo "::error::ERP_BASE_URL is required: set the erp_base_url input or the ERP_BASE_URL repository variable."
+            exit 1
+          fi
+          if [ -z "$API_BASE_URL" ] && [ -z "$API_HOST" ]; then
+            echo "::error::API_BASE_URL or API_HOST is required: set the workflow input or repository variable."
+            exit 1
+          fi
+          {
+            echo "ERP_BASE_URL=$ERP_BASE_URL"
+            echo "API_BASE_URL=$API_BASE_URL"
+            echo "API_SCHEME=$API_SCHEME"
+            echo "API_HOST=$API_HOST"
+            echo "API_PORT=$API_PORT"
+          } > .env
+          sed -E 's/^(ERP_USERNAME|ERP_PASSWORD)=.*/\1=***/' .env
+
+      # iOS 17+ refuses plain HTTP to an IP address unless that host is named in
+      # the ATS exceptions. The host is a build input, so it is injected here
+      # rather than committed to Info.plist.
+      - name: Allow the configured host over plain HTTP
+        env:
+          API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL }}
+          API_SCHEME: ${{ inputs.api_scheme || vars.API_SCHEME }}
+          API_HOST: ${{ inputs.api_host || vars.API_HOST }}
+        run: |
+          plist=ios/Runner/Info.plist
+          host="$API_HOST"
+          scheme="$API_SCHEME"
+          if [ -z "$host" ] && [ -n "$API_BASE_URL" ]; then
+            host=${API_BASE_URL#*://}
+            host=${host%%/*}
+            case "$API_BASE_URL" in
+              *://*) scheme=${API_BASE_URL%%://*} ;;
+            esac
+          fi
+          scheme=${scheme:-http}
+          host=${host%%:*}
+          if [ -z "$host" ]; then
+            echo "::error::Could not derive the API host for the ATS exception."
+            exit 1
+          fi
+          if [ "$scheme" != "http" ]; then
+            echo "$host is reached over $scheme; no ATS exception needed."
+            exit 0
+          fi
+          echo "Allowing cleartext HTTP to $host"
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSExceptionDomains dict" "$plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSExceptionDomains:$host dict" "$plist" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSExceptionDomains:$host:NSExceptionAllowsInsecureHTTPLoads bool true" "$plist" 2>/dev/null || \
+            /usr/libexec/PlistBuddy -c "Set :NSAppTransportSecurity:NSExceptionDomains:$host:NSExceptionAllowsInsecureHTTPLoads true" "$plist"
+          plutil -lint "$plist"
+          /usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity" "$plist"
+
+      - name: Build unsigned app
+        run: flutter build ios --release --no-codesign --dart-define-from-file=.env
+
+      - name: Package IPA
+        run: |
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -R Runner.app Payload/Runner.app
+          zip -qr app-unsigned.ipa Payload
+          ls -lh app-unsigned.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa-${{ github.sha }}
+          path: build/ios/iphoneos/app-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Summary
+        run: |
+          {
+            echo "### iOS build ready"
+            echo ""
+            echo "Download the \`ios-unsigned-ipa-${{ github.sha }}\` artifact."
+            echo "It is unsigned: sign it with a free Apple ID on Linux using"
+            echo "iLoader (\`usbmuxd\` + AppImage), then install it on the device."
+            echo "A free signature expires after 7 days; sign it again to renew."
+          } >> "$GITHUB_STEP_SUMMARY"

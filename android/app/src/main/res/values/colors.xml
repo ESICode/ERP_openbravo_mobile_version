@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Matches AppTheme.light.colorScheme.surface so the native splash and the
-         Flutter splash share one background and no white flash appears. -->
-    <color name="splash_background">#F5FBF7</color>
+    <!-- Matches the top of the Flutter splash gradient. Android 12+ can only
+         use a single colour for the system splash, so this is the closest
+         match until Flutter draws the full wash. -->
+    <color name="splash_background">#F7FAFF</color>
+    <!-- White backing for the adaptive launcher icon. -->
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

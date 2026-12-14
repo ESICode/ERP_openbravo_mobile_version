@@ -4,6 +4,12 @@
 *.pyc
 *.swp
 .DS_Store
+
+# Local build configuration (hosts and credentials). `.env.example` is the
+# committed template; every other .env file stays on the machine.
+.env
+.env.*
+!.env.example
 .atom/
 .build/
 .buildlog/

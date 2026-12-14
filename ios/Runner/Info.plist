@@ -24,7 +24,30 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- No host is committed here. The iOS build workflow adds an exception
+	     for the configured API host when it is reached over plain HTTP, which
+	     iOS 17+ requires for IP addresses. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Kamera digunakan untuk mengambil foto selfie saat presensi.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Aplikasi menghubungkan ke server ERP dan middleware di jaringan kantor.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Lokasi presisi digunakan untuk mencatat posisi Anda saat presensi.</string>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>AttendancePreciseLocation</key>
+		<string>Presensi membutuhkan lokasi presisi untuk mencatat posisi Anda.</string>
+	</dict>
 	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>UIFileSharingEnabled</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
@@ -56,15 +79,14 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationPortraitUpsideDown</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- iPadOS ignores an orientation-only restriction while multitasking is
+	     allowed, so full screen is required for a true portrait lock. -->
+	<key>UIRequiresFullScreen</key>
+	<true/>
 </dict>
 </plist>

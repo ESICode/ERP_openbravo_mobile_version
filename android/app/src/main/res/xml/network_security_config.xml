@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The login middleware is reached over plain HTTP on the office LAN, so
+  cleartext is allowed for that one host only. Everything else — including the
+  ERP — stays HTTPS-only.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">192.168.242.47</domain>
+    </domain-config>
+</network-security-config>

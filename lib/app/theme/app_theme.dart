@@ -1,22 +1,19 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppTheme {
-  static const Color _seed = Color(0xFF2F6B5E);
+  // The dashboard and login share this blue; the scheme derives the rest.
+  static const Color _seed = Color(0xFF2F63FF);
 
-  static ThemeData get light => _build(Brightness.light);
+  static ThemeData get light => _build();
 
-  static ThemeData get dark => _build(Brightness.dark);
-
-  static ThemeData _build(Brightness brightness) {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: _seed,
-      brightness: brightness,
-    );
+  static ThemeData _build() {
+    final scheme = ColorScheme.fromSeed(seedColor: _seed);
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.surface,
+      fontFamily: 'Inter',
+      scaffoldBackgroundColor: Colors.white,
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,

@@ -24,6 +24,13 @@ class AuthLocalDataSource {
       StorageKeys.sessionDisplayName,
       session.displayName,
     );
+    final email = session.email;
+    if (email != null && email.isNotEmpty) {
+      await _keyValueStore.setString(StorageKeys.sessionEmail, email);
+    } else {
+      // Otherwise a previous account's email would linger.
+      await _keyValueStore.remove(StorageKeys.sessionEmail);
+    }
     if (session.organization != null) {
       await _keyValueStore.setString(
         StorageKeys.sessionOrganization,
@@ -44,6 +51,7 @@ class AuthLocalDataSource {
           await _keyValueStore.getString(StorageKeys.sessionUsername) ?? '',
       displayName:
           await _keyValueStore.getString(StorageKeys.sessionDisplayName) ?? '',
+      email: await _keyValueStore.getString(StorageKeys.sessionEmail),
       organization: await _keyValueStore.getString(
         StorageKeys.sessionOrganization,
       ),
@@ -65,8 +73,15 @@ class AuthLocalDataSource {
     return (username: username, password: password);
   }
 
+  Future<void> saveToken(String token) =>
+      _secureStore.write(StorageKeys.secureToken, token);
+
+  Future<String?> readToken() => _secureStore.read(StorageKeys.secureToken);
+
   Future<void> clear() async {
     await _keyValueStore.removeWherePrefix(StorageKeys.sessionPrefix);
-    await _secureStore.deleteAll();
+    await _secureStore.delete(StorageKeys.secureUsername);
+    await _secureStore.delete(StorageKeys.securePassword);
+    await _secureStore.delete(StorageKeys.secureToken);
   }
 }

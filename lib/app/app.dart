@@ -6,7 +6,6 @@ import '../core/l10n/app_strings.dart';
 import 'lifecycle_gate.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
-import 'theme/theme_controller.dart';
 
 class HrApp extends ConsumerWidget {
   const HrApp({super.key});
@@ -29,9 +28,9 @@ class HrApp extends ConsumerWidget {
         // Flutter saves the navigation stack (and every RestorableProperty in
         // the tree) to Android's saved instance state from here.
         restorationScopeId: 'hr_app',
+        // Light only: no dark theme and no theme choice, so the UI is
+        // independent of the phone's dark-mode setting.
         theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        themeMode: ref.watch(themeControllerProvider),
         routerConfig: ref.watch(routerProvider),
       ),
     );

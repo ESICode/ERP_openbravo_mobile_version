@@ -16,5 +16,8 @@ abstract interface class AuthRepository {
   /// Re-reads the identity from the server; used to validate a restored session.
   Future<AuthSession> currentUser();
 
-  Future<void> logout();
+  /// Signs out on this device. When [notifyServer] is true the middleware is
+  /// asked to revoke the JWT first (best effort, so an offline device can still
+  /// sign out).
+  Future<void> logout({bool notifyServer = true});
 }

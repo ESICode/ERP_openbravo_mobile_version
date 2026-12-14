@@ -7,8 +7,8 @@ enum AppNotificationType { otp, passwordReset }
 
 /// One record in the in-app notification list.
 ///
-/// This is deliberately local-only: notifications describe the simulated
-/// password-reset flow and are never sent to or fetched from the ERP.
+/// This is deliberately local-only: entries are never sent to or fetched from
+/// the ERP. Nothing is added until a server-backed event source exists.
 class AppNotification {
   const AppNotification({
     required this.id,

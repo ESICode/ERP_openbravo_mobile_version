@@ -1,10 +1,10 @@
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../lifecycle/session_reset.dart';
 import '../network/credential_store.dart';
+import '../storage/app_database.dart';
 import '../storage/key_value_store.dart';
 import '../storage/secure_store.dart';
 
@@ -20,7 +20,7 @@ class AppRuntime {
     required this.keyValueStore,
     required this.secureStore,
     required this.sessionReset,
-    required this.initialThemeMode,
+    required this.database,
     this.cookieJar,
   });
 
@@ -30,9 +30,8 @@ class AppRuntime {
   final SecureStore secureStore;
   final SessionReset sessionReset;
 
-  /// Theme read from disk during bootstrap, so the first frame is already
-  /// correct. Falls back to [ThemeMode.system] on a fresh install.
-  final ThemeMode initialThemeMode;
+  /// Local SQLite cache. Never required for the app to start.
+  final AppDatabase database;
 
   /// Null on web, where the browser owns cookies.
   final CookieJar? cookieJar;

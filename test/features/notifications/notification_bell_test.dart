@@ -21,7 +21,7 @@ void main() {
 
     expect(find.text('1'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.notifications_outlined));
+    await tester.tap(find.byIcon(Icons.notifications_none_rounded));
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.notifications), findsOneWidget);

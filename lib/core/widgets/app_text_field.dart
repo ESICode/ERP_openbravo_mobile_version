@@ -45,6 +45,17 @@ class AppTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    // Keep the label neutral even when the field is invalid: only the outline
+    // and the message below should turn red.
+    final labelStyle = WidgetStateTextStyle.resolveWith((states) {
+      return TextStyle(
+        color: states.contains(WidgetState.focused)
+            ? colors.primary
+            : colors.onSurfaceVariant,
+      );
+    });
+
     return TextFormField(
       controller: controller,
       obscureText: obscureText,
@@ -61,6 +72,8 @@ class AppTextField extends StatelessWidget {
         labelText: label,
         hintText: hint,
         suffixIcon: suffixIcon,
+        labelStyle: labelStyle,
+        floatingLabelStyle: labelStyle,
         // A zero-size widget flips `_hasError` in InputDecorator, which paints
         // the red error border without adding a second copy of the message.
         error: hasError ? const SizedBox.shrink() : null,

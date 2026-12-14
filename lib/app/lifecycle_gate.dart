@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/error/errors.dart';
+import '../core/logging/app_log.dart';
 import '../features/auth/presentation/state/auth_controller.dart';
 
 /// Validates the restored session whenever the app returns to the foreground.
@@ -46,9 +48,12 @@ class _LifecycleGateState extends ConsumerState<LifecycleGate> {
       final session = await ref.read(authControllerProvider.future);
       if (!mounted || session == null) return;
       await ref.read(authControllerProvider.notifier).revalidate();
+    } on Failure {
+      // A rejected login or a failed restore leaves the provider in an error
+      // state; the router already sends the user to login. Not a log-worthy
+      // event, and logging it would bury real problems in noise.
     } on Object catch (error) {
-      // A failed restore sends the router to login; there is nothing to check.
-      debugPrint('LifecycleGate: session unavailable ($error).');
+      AppLog.of('lifecycle').warning('session unavailable', error);
     }
   }
 

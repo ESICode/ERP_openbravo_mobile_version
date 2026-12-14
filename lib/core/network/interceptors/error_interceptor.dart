@@ -18,7 +18,8 @@ class ErrorInterceptor extends Interceptor {
   void onError(DioException err, ErrorInterceptorHandler handler) {
     final status = err.response?.statusCode;
     final isLoginRequest = err.requestOptions.extra[skipAuthKey] == true;
-    if (status == 401 && !isLoginRequest) {
+    final skipExpired = err.requestOptions.extra[skipSessionExpiredKey] == true;
+    if (status == 401 && !isLoginRequest && !skipExpired) {
       unawaited(_onUnauthorized());
     }
     handler.next(err);

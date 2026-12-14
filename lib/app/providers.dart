@@ -6,6 +6,8 @@ import '../core/lifecycle/session_reset.dart';
 import '../core/network/credential_store.dart';
 import '../core/notifications/local_notification_service.dart';
 import '../core/runtime/app_runtime.dart';
+import '../core/services/download_history.dart';
+import '../core/storage/app_database.dart';
 import '../core/storage/key_value_store.dart';
 import '../core/storage/secure_store.dart';
 
@@ -28,6 +30,11 @@ final secureStoreProvider = Provider<SecureStore>(
   (ref) => ref.watch(appRuntimeProvider).secureStore,
 );
 
+/// Encrypted on-device database shared by the cache and local-claim features.
+final appDatabaseProvider = Provider<AppDatabase>(
+  (ref) => ref.watch(appRuntimeProvider).database,
+);
+
 final sessionResetProvider = Provider<SessionReset>(
   (ref) => ref.watch(appRuntimeProvider).sessionReset,
 );
@@ -35,6 +42,11 @@ final sessionResetProvider = Provider<SessionReset>(
 /// Local (on-device) notifications for the password-reset flow.
 final localNotificationServiceProvider = Provider<LocalNotificationService>(
   (ref) => LocalNotificationService(),
+);
+
+/// Newest-first history of files saved through the app.
+final downloadHistoryProvider = Provider<DownloadHistoryStore>(
+  (ref) => DownloadHistoryStore(ref.watch(keyValueStoreProvider)),
 );
 
 /// True when the build was compiled with credentials, which lets the login

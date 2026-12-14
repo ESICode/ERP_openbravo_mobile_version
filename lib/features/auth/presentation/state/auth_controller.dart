@@ -1,8 +1,8 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../core/error/errors.dart';
+import '../../../../core/logging/app_log.dart';
 import '../../auth_providers.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/usecases/login.dart';
@@ -47,7 +47,7 @@ class AuthController extends AsyncNotifier<AuthSession?> {
     } on Object catch (error, stackTrace) {
       // Anything not mapped (a storage plugin failure, a malformed payload)
       // must still release the spinner.
-      debugPrint('AuthController.login failed: $error');
+      AppLog.of('auth').warning('login failed', error, stackTrace);
       state = AsyncError(const UnknownFailure(), stackTrace);
       return false;
     }
@@ -76,14 +76,16 @@ class AuthController extends AsyncNotifier<AuthSession?> {
   Future<void> sessionExpired() async {
     if (state.value == null) return;
     await ref.read(sessionResetProvider).run();
-    await Logout(ref.read(authRepositoryProvider))();
+    await Logout(ref.read(authRepositoryProvider))(notifyServer: false);
     if (!ref.mounted) return;
     state = const AsyncData(null);
   }
 
   Future<void> logout() async {
-    await ref.read(sessionResetProvider).run();
+    // Ask the middleware to revoke the token before SessionReset removes the
+    // credentials that authenticate the call.
     await Logout(ref.read(authRepositoryProvider))();
+    await ref.read(sessionResetProvider).run();
     if (!ref.mounted) return;
     state = const AsyncData(null);
   }

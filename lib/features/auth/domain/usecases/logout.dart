@@ -6,5 +6,8 @@ class Logout {
 
   final AuthRepository _repository;
 
-  Future<void> call() => _repository.logout();
+  /// [notifyServer] also revokes the JWT on the middleware; an expired session
+  /// passes `false` because the token is already invalid.
+  Future<void> call({bool notifyServer = true}) =>
+      _repository.logout(notifyServer: notifyServer);
 }

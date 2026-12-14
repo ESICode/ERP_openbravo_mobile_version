@@ -7,14 +7,17 @@ import '../../../../core/l10n/app_strings.dart';
 import '../state/auth_controller.dart';
 import 'logout_action.dart';
 
-enum _AccountAction { profile, settings, signOut }
+enum _AccountAction { profile, signOut }
 
-/// Avatar in the top-right corner that opens the account menu.
+/// Avatar or custom trigger that opens the account menu.
 ///
-/// Used by the dashboard shell; the menu holds the account destinations and
-/// sign-out.
+/// The dashboard header passes its white initials circle; the menu holds the
+/// account destinations and sign-out.
 class AccountMenuButton extends ConsumerWidget {
-  const AccountMenuButton({super.key});
+  const AccountMenuButton({this.child, super.key});
+
+  /// Custom trigger. When omitted, a small theme-coloured avatar is shown.
+  final Widget? child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,31 +40,29 @@ class AccountMenuButton extends ConsumerWidget {
             label: AppStrings.myProfile,
           ),
         ),
-        PopupMenuItem(
-          value: _AccountAction.settings,
-          child: _MenuRow(
-            icon: Icons.settings_outlined,
-            label: AppStrings.settings,
-          ),
-        ),
         PopupMenuDivider(),
         PopupMenuItem(
           value: _AccountAction.signOut,
           child: _MenuRow(icon: Icons.logout, label: AppStrings.signOut),
         ),
       ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: CircleAvatar(
-          radius: 16,
-          backgroundColor: colors.primaryContainer,
-          foregroundColor: colors.onPrimaryContainer,
-          child: Text(
-            session?.initials ?? '?',
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      child:
+          child ??
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: CircleAvatar(
+              radius: 16,
+              backgroundColor: colors.primaryContainer,
+              foregroundColor: colors.onPrimaryContainer,
+              child: Text(
+                session?.initials ?? '?',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ),
-        ),
-      ),
     );
   }
 
@@ -73,8 +74,6 @@ class AccountMenuButton extends ConsumerWidget {
     switch (action) {
       case _AccountAction.profile:
         await context.push(Routes.profile);
-      case _AccountAction.settings:
-        await context.push(Routes.settings);
       case _AccountAction.signOut:
         await confirmAndLogout(context, ref);
     }
