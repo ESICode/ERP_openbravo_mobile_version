@@ -79,12 +79,13 @@ in `android/app/build.gradle.kts` first.
 ## iOS build
 
 `.github/workflows/ios-build.yml` builds an **unsigned** IPA on a GitHub-hosted
-macOS runner, either on every push to `main` or from *Actions → Build iOS IPA →
-Run workflow*. The job requires the hosts as dispatch inputs or repository
-variables (`ERP_BASE_URL`, and `API_BASE_URL` or `API_HOST`/`API_PORT`/`API_SCHEME`)
-and fails without them, so no host lives in the repository. When the middleware is
-reached over plain HTTP, the job adds an ATS exception for that exact host to
-`Info.plist` at build time, which iOS 17+ requires for IP addresses.
+macOS runner. It is dispatch-only (*Actions → Build iOS IPA → Run workflow*),
+because a push cannot carry the hosts and the app has none compiled in. The job
+requires them as dispatch inputs or repository variables (`ERP_BASE_URL`, and
+`API_BASE_URL` or `API_HOST`/`API_PORT`/`API_SCHEME`) and fails without them, so
+no host lives in the repository. When the middleware is reached over plain HTTP,
+the job adds an ATS exception for that exact host to `Info.plist` at build time,
+which iOS 17+ requires for IP addresses.
 
 The artifact cannot be installed on a phone by itself: iOS needs an Apple ID
 signature. With only Linux and an iPhone, sign and install it with
