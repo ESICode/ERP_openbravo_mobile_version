@@ -1,10 +1,12 @@
 name: Build iOS IPA
 
-# Dispatch only: a push cannot carry the hosts, and the app has none compiled
-# in, so every push build would stop at the configuration step. Run it from
-# Actions → Build iOS IPA → Run workflow, with the inputs below or with the
-# repository variables set.
+# Pushes build as well, but they only succeed once the hosts are configured: a
+# push cannot carry them and the app has none compiled in. Set the repository
+# variables (Settings → Secrets and variables → Actions → Variables → Variables)
+# or run the workflow by hand with the inputs below.
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
     inputs:
       erp_base_url:
