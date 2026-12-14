@@ -49,11 +49,16 @@ that names the missing keys, instead of failing later with network errors.
 
 | Key | Purpose |
 |---|---|
-| `ERP_BASE_URL` | ERP instance (ADUser, ERP form login) |
+| `ERP_BASE_URL` | ERP instance; needed only for `ERP_AUTH_MODE=session` |
 | `API_BASE_URL` | Full middleware URL; wins over the parts below |
 | `API_SCHEME` / `API_HOST` / `API_PORT` | Compose the middleware URL |
 | `ERP_USERNAME` / `ERP_PASSWORD` | Optional prefill + static Basic credentials |
 | `ERP_AUTH_MODE` | `basic` (default), or `session` for form login + `JSESSIONID` |
+
+Only the middleware host is mandatory: basic authentication goes to
+`/api/auth/login` and later requests carry its token, so the ERP host is read
+only by the form-login path. A build without it starts normally; with
+`ERP_AUTH_MODE=session` it reports the missing key instead.
 
 Endpoints are absolute and live per domain under `lib/core/network/endpoints/`,
 so the host is visible at the call site:
@@ -80,12 +85,12 @@ in `android/app/build.gradle.kts` first.
 
 `.github/workflows/ios-build.yml` builds an **unsigned** IPA on a GitHub-hosted
 macOS runner, on every push to `main` or from *Actions → Build iOS IPA → Run
-workflow*. The hosts come from dispatch inputs or repository variables
-(`ERP_BASE_URL`, and `API_BASE_URL` or `API_HOST`/`API_PORT`/`API_SCHEME`); a run
-without them fails instead of falling back to a committed value, so no host lives
-in the repository. When the middleware is reached over plain HTTP, the job adds
-an ATS exception for that exact host to `Info.plist` at build time, which iOS 17+
-requires for IP addresses.
+workflow*. The hosts come from dispatch inputs, then repository variables, then
+the committed `.env.example` (middleware host only). A run with no middleware
+host fails with a message naming the missing key; `ERP_BASE_URL` is never
+required, because basic authentication does not use it. When the middleware is
+reached over plain HTTP, the job adds an ATS exception for that exact host to
+`Info.plist` at build time, which iOS 17+ requires for IP addresses.
 
 The artifact cannot be installed on a phone by itself: iOS needs an Apple ID
 signature. With only Linux and an iPhone, sign and install it with

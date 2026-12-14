@@ -74,6 +74,12 @@ class AuthRepositoryImpl implements AuthRepository {
     await _credentials.ready;
     if (_credentials.hasToken) return _refreshFromToken(stored);
 
+    // The ERP is the only other identity source and needs its own host. A build
+    // without `ERP_BASE_URL` (basic mode) cannot ask it, so keep the session
+    // rather than failing the start: the token, when present, was already
+    // checked above.
+    if (Env.baseUrl.isEmpty) return stored;
+
     // Prefer the username saved with the session. The Keystore copy is read in
     // the background after the first frame, so it may still be empty here.
     final session = await _remote.currentUser(

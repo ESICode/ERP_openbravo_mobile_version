@@ -56,13 +56,18 @@ abstract final class Env {
   static bool get useFormLogin => authMode == 'session';
 
   /// Keys the build is still missing, in the order `.env` lists them.
+  ///
+  /// The ERP host is only needed by the ERP form login (`ERP_AUTH_MODE=session`).
+  /// Basic authentication goes to the middleware and every later request carries
+  /// its token, so a build without `ERP_BASE_URL` can still sign in.
   static List<String> get missingKeys {
     final missing = <String>[];
-    if (baseUrl.isEmpty) missing.add('ERP_BASE_URL');
+    if (useFormLogin && baseUrl.isEmpty) missing.add('ERP_BASE_URL');
     if (apiBaseUrl.isEmpty) missing.add('API_BASE_URL (or API_HOST/API_PORT)');
     return missing;
   }
 
-  /// Whether the build supplied enough configuration to reach both hosts.
+  /// Whether the build supplied enough configuration for its authentication
+  /// mode.
   static bool get isConfigured => missingKeys.isEmpty;
 }
