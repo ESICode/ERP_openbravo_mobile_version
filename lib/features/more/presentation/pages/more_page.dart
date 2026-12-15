@@ -95,6 +95,11 @@ const List<_MoreModule> _humanResources = [
 ];
 
 const List<_MoreModule> _sales = [
+  _MoreModule(
+    AppStrings.opportunity,
+    Icons.trending_up_rounded,
+    route: Routes.opportunity,
+  ),
   _MoreModule(AppStrings.moreCustomer, Icons.groups_rounded),
   _MoreModule(AppStrings.moreLeads, Icons.track_changes_rounded),
   _MoreModule(AppStrings.moreQuotation, Icons.description_rounded),

@@ -28,6 +28,25 @@ abstract final class Routes {
   static const String leaveDetailSegment = ':id';
   static String leaveDetailPath(String id) => '$leaveRequest/$id';
 
+  /// Dashboard → Peluang (riwayat peluang).
+  static const String opportunitySegment = 'opportunity';
+  static const String opportunity = '/$opportunitySegment';
+
+  /// Riwayat peluang → Tambah peluang.
+  static const String opportunityCreateSegment = 'create';
+  static const String opportunityCreate =
+      '$opportunity/$opportunityCreateSegment';
+
+  /// Tambah peluang → Pelanggan baru.
+  static const String opportunityPartnerCreateSegment = 'partner/create';
+  static const String opportunityPartnerCreate =
+      '$opportunityCreate/$opportunityPartnerCreateSegment';
+
+  /// Tambah peluang → Kontak baru.
+  static const String opportunityContactCreateSegment = 'contact/create';
+  static const String opportunityContactCreate =
+      '$opportunityCreate/$opportunityContactCreateSegment';
+
   /// Dashboard → Presensi manual.
   static const String attendanceSegment = 'attendance';
   static const String attendance = '/attendance';

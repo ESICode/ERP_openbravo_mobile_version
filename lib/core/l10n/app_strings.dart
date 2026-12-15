@@ -1178,6 +1178,95 @@ abstract final class AppStrings {
   static const String backToLogin = 'Kembali ke Masuk';
   static const String backToDashboard = 'Kembali ke Dasbor';
 
+  // Peluang (opportunity)
+  static const String opportunity = 'Peluang';
+  static const String opportunityAdd = 'Tambah peluang';
+  static const String opportunityHistoryTitle = 'Riwayat peluang';
+  static const String opportunityHistorySubtitle =
+      'Riwayat peluang penjualan Anda.';
+  static const String opportunitySearchHint = 'Cari nama peluang atau mitra';
+  static const String opportunityStatusFilter = 'Status';
+  static const String opportunityPeriodFilter = 'Periode';
+  static const String opportunityStatusAll = 'Semua';
+  static const String opportunityStatusDraft = 'Draf';
+  static const String opportunityStatusInProgress = 'Berjalan';
+  static const String opportunityStatusWon = 'Berhasil';
+  static const String opportunityStatusCancelled = 'Batal';
+  static const String opportunityEstimatedRevenue = 'Perkiraan omzet';
+  static const String opportunityCreated = 'Dibuat';
+  static const String opportunityEmpty = 'Tidak ada peluang pada filter ini.';
+
+  static const String opportunityCreateTitle = 'Peluang';
+  static const String opportunityCreateSubtitle =
+      'Lengkapi detail peluang penjualan Anda.';
+  static const String opportunitySectionMain = 'Informasi utama';
+  static const String opportunityNameLabel = 'Nama peluang';
+  static const String opportunityNameHint = 'Masukkan nama peluang';
+  static const String opportunityDocumentLabel = 'Nomor dokumen';
+  static const String opportunityOrganizationLabel = 'Organisasi';
+  static const String opportunityCurrencyLabel = 'Mata uang';
+  static const String opportunityCurrencyHint = 'Pilih mata uang';
+  static const String opportunityTargetDateLabel = 'Target selesai';
+  static const String opportunityDatePlaceholder = 'DD/MM/YYYY';
+  static const String opportunitySectionCustomer = 'Pelanggan & kontak';
+  static const String opportunityPartnerLabel = 'Pelanggan';
+  static const String opportunityPartnerHint = 'Cari mitra usaha';
+  static const String opportunityContactLabel = 'Kontak';
+  static const String opportunityContactHint = 'Pilih kontak';
+  static const String opportunityPartnerCategoryLabel = 'Kategori mitra';
+  static const String opportunityPartnerCategoryHint = 'Pilih kategori mitra';
+  static const String opportunitySectionOwner = 'Penanggung jawab';
+  static const String opportunityOwnerLabel = 'Penanggung jawab utama';
+  static const String opportunityOwnerHint = 'Pilih penanggung jawab utama';
+  static const String opportunityCoOwnerLabel = 'Penanggung jawab pendamping';
+  static const String opportunityCoOwnerHint =
+      'Pilih penanggung jawab pendamping';
+  static const String opportunityStatusLabel = 'Status';
+  static const String opportunityStatusHint = 'Pilih status';
+  static const String opportunitySectionOther = 'Lainnya';
+  static const String opportunityRevenueHint = 'Masukkan perkiraan omzet';
+  static const String opportunityNotesLabel = 'Catatan';
+  static const String opportunityNotesHint = 'Tambahkan catatan peluang';
+  static const String opportunityCancel = 'Batal';
+  static const String opportunitySave = 'Simpan';
+  static const String opportunityRequired =
+      'Lengkapi kolom wajib terlebih dahulu.';
+  static const String opportunitySaved = 'Peluang berhasil disimpan.';
+
+  static const String opportunityPartnerCreateTitle = 'Pelanggan Baru';
+  static const String opportunityPartnerCreateSubtitle =
+      'Tambahkan data pelanggan baru.';
+  static const String opportunityPartnerSectionData = 'Data mitra';
+  static const String opportunityPartnerNameLabel = 'Nama';
+  static const String opportunityPartnerNameHint = 'Masukkan nama mitra';
+  static const String opportunityPartnerCodeLabel = 'Kode mitra';
+  static const String opportunityPartnerCodeHint = 'Masukkan kode mitra';
+  static const String opportunityPartnerTaxLabel = 'Nomor pajak';
+  static const String opportunityPartnerTaxHint = 'Masukkan NPWP';
+  static const String opportunityPartnerSectionContact = 'Kontrak mitra';
+  static const String opportunityPhoneLabel = 'Telepon';
+  static const String opportunityPhoneHint = 'Masukkan nomor telepon';
+  static const String opportunityEmailLabel = 'Email';
+  static const String opportunityEmailHint = 'Masukkan alamat surel';
+  static const String opportunityAddressLabel = 'Alamat';
+  static const String opportunityAddressHint = 'Masukkan alamat lengkap';
+  static const String opportunityPartnerSaved = 'Pelanggan baru ditambahkan.';
+
+  static const String opportunityContactCreateTitle = 'Kontak';
+  static const String opportunityContactCreateSubtitle =
+      'Tambahkan kontak pelanggan baru.';
+  static const String opportunityContactSectionData = 'Data kontak';
+  static const String opportunityContactNameLabel = 'Nama';
+  static const String opportunityContactNameHint = 'Masukkan nama lengkap';
+  static const String opportunityContactPartnerLabel = 'Mitra usaha';
+  static const String opportunityContactPartnerHint = 'Pilih mitra usaha';
+  static const String opportunityContactPositionLabel = 'Jabatan';
+  static const String opportunityContactPositionHint = 'Masukkan jabatan';
+  static const String opportunityContactSectionContact = 'Kontak';
+  static const String opportunityContactEmpty =
+      'Belum ada kontak untuk mitra ini.';
+  static const String opportunityContactSaved = 'Kontak baru ditambahkan.';
+
   static String formatCountdown(Duration duration) {
     final totalSeconds = duration.inSeconds < 0 ? 0 : duration.inSeconds;
     final minutes = totalSeconds ~/ 60;

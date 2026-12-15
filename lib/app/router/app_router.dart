@@ -41,6 +41,10 @@ import '../../features/medical_claim/presentation/pages/medical_claim_create_pag
 import '../../features/medical_claim/presentation/pages/medical_claim_detail_page.dart';
 import '../../features/medical_claim/presentation/pages/medical_claim_page.dart';
 import '../../features/more/presentation/pages/more_page.dart';
+import '../../features/opportunity/presentation/pages/opportunity_contact_create_page.dart';
+import '../../features/opportunity/presentation/pages/opportunity_create_page.dart';
+import '../../features/opportunity/presentation/pages/opportunity_history_page.dart';
+import '../../features/opportunity/presentation/pages/opportunity_partner_create_page.dart';
 import '../../features/overtime/presentation/pages/overtime_create_page.dart';
 import '../../features/overtime/presentation/pages/overtime_detail_page.dart';
 import '../../features/overtime/presentation/pages/overtime_page.dart';
@@ -134,6 +138,31 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: Routes.leaveDetailSegment,
                 builder: (_, state) =>
                     LeaveDetailPage(id: state.pathParameters['id'] ?? ''),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: Routes.opportunitySegment,
+            builder: (_, _) => const OpportunityHistoryPage(),
+            routes: [
+              GoRoute(
+                path: Routes.opportunityCreateSegment,
+                builder: (_, _) => const OpportunityCreatePage(),
+                routes: [
+                  GoRoute(
+                    path: Routes.opportunityPartnerCreateSegment,
+                    builder: (_, _) => const OpportunityPartnerCreatePage(),
+                  ),
+                  GoRoute(
+                    path: Routes.opportunityContactCreateSegment,
+                    builder: (_, state) {
+                      final extra = state.extra;
+                      return OpportunityContactCreatePage(
+                        initialPartner: extra is String ? extra : null,
+                      );
+                    },
+                  ),
+                ],
               ),
             ],
           ),
