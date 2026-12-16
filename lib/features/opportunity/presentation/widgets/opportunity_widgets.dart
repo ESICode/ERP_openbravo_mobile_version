@@ -77,101 +77,135 @@ class OpportunityStatusPill extends StatelessWidget {
 
 /// One row of the "Riwayat peluang" list.
 class OpportunityCard extends StatelessWidget {
-  const OpportunityCard({required this.opportunity, super.key});
+  const OpportunityCard({required this.opportunity, this.onTap, super.key});
 
   final Opportunity opportunity;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppPalette.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppPalette.cardBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                opportunity.code,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0.2,
-                  color: AppPalette.faint,
-                ),
-              ),
-              const Spacer(),
-              OpportunityStatusPill(status: opportunity.status),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            opportunity.name,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontSize: 15.5,
-              fontWeight: FontWeight.w700,
-              color: AppPalette.ink,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            opportunity.partnerName,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12.5, color: AppPalette.muted),
-          ),
-          const SizedBox(height: 14),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFEFF3F9)),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      AppStrings.opportunityEstimatedRevenue,
-                      style: TextStyle(fontSize: 11, color: AppPalette.faint),
+              Row(
+                children: [
+                  Text(
+                    opportunity.code,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.2,
+                      color: AppPalette.faint,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Rp${AppStrings.formatAmount(opportunity.estimatedRevenue)}',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppPalette.accent,
-                      ),
+                  ),
+                  const Spacer(),
+                  OpportunityStatusPill(status: opportunity.status),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          opportunity.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppPalette.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          opportunity.partnerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppPalette.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (onTap != null) ...[
+                    const SizedBox(width: 8),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 22,
+                      color: AppPalette.faint,
                     ),
                   ],
-                ),
+                ],
               ),
-              Column(
+              const SizedBox(height: 14),
+              const Divider(height: 1, thickness: 1, color: Color(0xFFEFF3F9)),
+              const SizedBox(height: 12),
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  const Text(
-                    AppStrings.opportunityCreated,
-                    style: TextStyle(fontSize: 11, color: AppPalette.faint),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    AppStrings.formatDateShort(opportunity.createdAt),
-                    style: const TextStyle(
-                      fontSize: 11.5,
-                      color: AppPalette.muted,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          AppStrings.opportunityEstimatedRevenue,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppPalette.faint,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Rp${AppStrings.formatAmount(opportunity.estimatedRevenue)}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppPalette.accent,
+                          ),
+                        ),
+                      ],
                     ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text(
+                        AppStrings.opportunityCreated,
+                        style: TextStyle(fontSize: 11, color: AppPalette.faint),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        AppStrings.formatDateShort(opportunity.createdAt),
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppPalette.muted,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }

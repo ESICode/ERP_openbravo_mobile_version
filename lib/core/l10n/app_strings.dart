@@ -1267,6 +1267,91 @@ abstract final class AppStrings {
       'Belum ada kontak untuk mitra ini.';
   static const String opportunityContactSaved = 'Kontak baru ditambahkan.';
 
+  // Peluang detail and its tasks
+  static const String opportunityDetailTitle = 'Detail peluang';
+  static const String opportunityDetailSubtitle = 'Rincian peluang penjualan';
+  static const String opportunityInfoSection = 'Informasi utama';
+  static const String opportunityCustomerSection = 'Pelanggan dan kontak';
+  static const String opportunityOwnerSection = 'Penanggung jawab';
+  static const String opportunityNotesSection = 'Catatan';
+  static const String opportunityNotFound = 'Peluang tidak ditemukan.';
+  static const String opportunityBackToHistory = 'Kembali ke riwayat';
+
+  static const String opportunityTaskSectionTitle = 'Riwayat Task';
+  static const String opportunityTaskAdd = 'Tambah';
+  static const String opportunityTaskEmpty = 'Belum ada task.';
+  static const String opportunityTaskTableTitle = 'Judul task';
+  static const String opportunityTaskTableStatus = 'Status';
+  static const String opportunityTaskTableType = 'Tipe';
+  static const String opportunityTaskTableAssignee = 'Penanggung jawab';
+  static const String opportunityTaskTableStart = 'Tanggal mulai';
+  static const String opportunityTaskTableEnd = 'Tanggal selesai';
+  static const String opportunityTaskTableAction = 'Aksi';
+
+  static const String opportunityTaskCreateTitle = 'Tambah Task';
+  static const String opportunityTaskCreateSubtitle =
+      'Isi formulir tambah task Anda di bawah ini.';
+  static const String opportunityTaskEditTitle = 'Ubah Task';
+  static const String opportunityTaskEditSubtitle =
+      'Perbarui detail task Anda di bawah ini.';
+  static const String opportunityTaskFormMainSection = 'Informasi utama';
+  static const String opportunityTaskFormDetailSection = 'Detail Tambahan';
+  static const String opportunityTaskOrganizationLabel = 'Organisasi';
+  static const String opportunityTaskDocumentLabel = 'Nomor dokumen';
+  static const String opportunityTaskTypeLabel = 'Tipe';
+  static const String opportunityTaskTypePhone = 'Telepon';
+  static const String opportunityTaskTypeMeeting = 'Meeting';
+  static const String opportunityTaskTypeTask = 'Tugas';
+  static const String opportunityTaskStartLabel = 'Tanggal mulai';
+  static const String opportunityTaskStatusLabel = 'Status';
+  static const String opportunityTaskStatusPlanned = 'Rencana';
+  static const String opportunityTaskStatusInProgress = 'Proses';
+  static const String opportunityTaskStatusCompleted = 'Selesai';
+  static const String opportunityTaskUserLabel = 'Pengguna';
+  static const String opportunityTaskUserHint = 'Pilih pengguna';
+  static const String opportunityTaskPicLabel = 'PIC';
+  static const String opportunityTaskPicHint = 'Pilih PIC';
+  static const String opportunityTaskTitleLabel = 'Judul';
+  static const String opportunityTaskTitleHint = 'Masukkan judul task';
+  static const String opportunityTaskOpportunityLabel = 'Opportunity';
+  static const String opportunityTaskOpportunityHint = 'Pilih peluang';
+  static const String opportunityTaskTimeLabel = 'Jam mulai';
+  static const String opportunityTaskTimeSuffix = 'WIB';
+  static const String opportunityTaskTargetLabel = 'Target selesai';
+  static const String opportunityTaskReminderLabel = 'Pengingat';
+  static const String opportunityTaskReminderHint = 'Contoh: 15 menit';
+  static const String opportunityTaskDurationLabel = 'Durasi';
+  static const String opportunityTaskDurationHint = 'Contoh: 30 menit';
+  static const String opportunityTaskDescriptionLabel = 'Deskripsi';
+  static const String opportunityTaskDescriptionHint =
+      'Tuliskan langkah berikutnya untuk peluang ini.';
+  static const String opportunityTaskSubmit = 'Buat Task';
+  static const String opportunityTaskSaveChanges = 'Simpan Perubahan';
+  static const String opportunityTaskRequired = 'Lengkapi kolom wajib task.';
+  static const String opportunityTaskDateInvalid =
+      'Tanggal selesai tidak boleh sebelum tanggal mulai.';
+  static const String opportunityTaskSaved = 'Task berhasil ditambahkan.';
+  static const String opportunityTaskUpdated = 'Task berhasil diperbarui.';
+  static const String opportunityTaskDeleted = 'Task berhasil dihapus.';
+  static const String opportunityTaskCompleted = 'Task ditandai selesai.';
+  static const String opportunityTaskActionFailed = 'Task gagal diperbarui.';
+
+  static const String opportunityTaskEdit = 'Ubah task';
+  static const String opportunityTaskDelete = 'Hapus task';
+  static const String opportunityTaskComplete = 'Tandai selesai';
+  static const String opportunityTaskDeleteConfirmTitle = 'Hapus task?';
+  static const String opportunityTaskDeleteConfirmMessage =
+      'Task yang dihapus tidak dapat dikembalikan.';
+  static const String opportunityTaskCompleteConfirmTitle = 'Selesaikan task?';
+  static const String opportunityTaskCompleteConfirmMessage =
+      'Task akan ditandai selesai.';
+
+  static const String opportunityTaskDetailTitle = 'Detail task';
+  static const String opportunityTaskDetailSubtitle = 'Rincian task peluang';
+  static const String opportunityTaskDetailAdditional = 'Detail tambahan';
+  static const String opportunityTaskDescriptionSection = 'Deskripsi';
+  static const String opportunityTaskNotFound = 'Task tidak ditemukan.';
+
   static String formatCountdown(Duration duration) {
     final totalSeconds = duration.inSeconds < 0 ? 0 : duration.inSeconds;
     final minutes = totalSeconds ~/ 60;

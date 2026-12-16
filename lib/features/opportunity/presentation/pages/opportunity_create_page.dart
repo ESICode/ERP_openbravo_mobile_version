@@ -300,6 +300,15 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
           estimatedRevenue: int.tryParse(_revenue.text.trim()) ?? 0,
           createdAt: DateTime.now(),
           status: _status!,
+          documentNumber: _document.text.trim(),
+          organization: _organization ?? '',
+          currency: _currency ?? '',
+          targetDate: _targetDate,
+          contactName: _contactName ?? '',
+          partnerCategory: _partnerCategory ?? '',
+          owner: _owner ?? '',
+          coOwner: _coOwner ?? '',
+          notes: _notes.text.trim(),
         ),
       );
       if (!mounted) return;

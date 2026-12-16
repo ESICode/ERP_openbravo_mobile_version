@@ -41,10 +41,14 @@ import '../../features/medical_claim/presentation/pages/medical_claim_create_pag
 import '../../features/medical_claim/presentation/pages/medical_claim_detail_page.dart';
 import '../../features/medical_claim/presentation/pages/medical_claim_page.dart';
 import '../../features/more/presentation/pages/more_page.dart';
+import '../../features/opportunity/domain/entities/opportunity_task.dart';
 import '../../features/opportunity/presentation/pages/opportunity_contact_create_page.dart';
 import '../../features/opportunity/presentation/pages/opportunity_create_page.dart';
+import '../../features/opportunity/presentation/pages/opportunity_detail_page.dart';
 import '../../features/opportunity/presentation/pages/opportunity_history_page.dart';
 import '../../features/opportunity/presentation/pages/opportunity_partner_create_page.dart';
+import '../../features/opportunity/presentation/pages/opportunity_task_create_page.dart';
+import '../../features/opportunity/presentation/pages/opportunity_task_detail_page.dart';
 import '../../features/overtime/presentation/pages/overtime_create_page.dart';
 import '../../features/overtime/presentation/pages/overtime_detail_page.dart';
 import '../../features/overtime/presentation/pages/overtime_page.dart';
@@ -161,6 +165,44 @@ final routerProvider = Provider<GoRouter>((ref) {
                         initialPartner: extra is String ? extra : null,
                       );
                     },
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: Routes.opportunityDetailSegment,
+                builder: (_, state) =>
+                    OpportunityDetailPage(id: state.pathParameters['id'] ?? ''),
+                routes: [
+                  GoRoute(
+                    path: Routes.opportunityTaskCreateSegment,
+                    builder: (_, state) => OpportunityTaskCreatePage(
+                      opportunityId: state.pathParameters['id'] ?? '',
+                    ),
+                  ),
+                  GoRoute(
+                    path: Routes.opportunityTaskDetailSegment,
+                    builder: (_, state) {
+                      final extra = state.extra;
+                      return OpportunityTaskDetailPage(
+                        opportunityId: state.pathParameters['id'] ?? '',
+                        taskId: state.pathParameters['taskId'] ?? '',
+                        preview: extra is OpportunityTask ? extra : null,
+                      );
+                    },
+                  ),
+                  GoRoute(
+                    path: Routes.opportunityTaskEditSegment,
+                    redirect: (_, state) {
+                      final extra = state.extra;
+                      if (extra is OpportunityTask) return null;
+                      return Routes.opportunityDetailPath(
+                        state.pathParameters['id'] ?? '',
+                      );
+                    },
+                    builder: (_, state) => OpportunityTaskCreatePage(
+                      opportunityId: state.pathParameters['id'] ?? '',
+                      initialTask: state.extra! as OpportunityTask,
+                    ),
                   ),
                 ],
               ),

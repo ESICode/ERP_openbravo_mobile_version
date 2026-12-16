@@ -1,27 +1,32 @@
 import '../../domain/entities/contact.dart';
 import '../../domain/entities/opportunity.dart';
+import '../../domain/entities/opportunity_task.dart';
 import '../../domain/entities/partner.dart';
 import '../../domain/repositories/opportunity_repository.dart';
 import '../opportunity_fixtures.dart';
 
 /// In-memory opportunity store seeded from [OpportunityFixtures].
 ///
-/// Rows saved from the forms stay for the rest of the session, so the history
-/// and the pickers show them immediately; nothing is persisted across restarts.
+/// Rows saved from the forms stay for the rest of the session, so the history,
+/// the detail page and the pickers show them immediately; nothing is persisted
+/// across restarts.
 class InMemoryOpportunityRepository implements OpportunityRepository {
   InMemoryOpportunityRepository({
     List<Opportunity>? opportunities,
     List<Partner>? partners,
     List<Contact>? contacts,
+    List<OpportunityTask>? tasks,
   }) : _opportunities = List.of(
          opportunities ?? OpportunityFixtures.opportunities,
        ),
        _partners = List.of(partners ?? OpportunityFixtures.partners),
-       _contacts = List.of(contacts ?? OpportunityFixtures.contacts);
+       _contacts = List.of(contacts ?? OpportunityFixtures.contacts),
+       _tasks = List.of(tasks ?? OpportunityFixtures.tasks);
 
   final List<Opportunity> _opportunities;
   final List<Partner> _partners;
   final List<Contact> _contacts;
+  final List<OpportunityTask> _tasks;
 
   /// Document numbers start at 000029347, as in the mock, and count up.
   static const int _documentBase = 29341;
@@ -34,10 +39,27 @@ class InMemoryOpportunityRepository implements OpportunityRepository {
   }
 
   @override
+  Future<Opportunity?> detail(String id) async {
+    for (final item in _opportunities) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
+  @override
   Future<List<Partner>> partners() async => List.unmodifiable(_partners);
 
   @override
   Future<List<Contact>> contacts() async => List.unmodifiable(_contacts);
+
+  @override
+  Future<List<OpportunityTask>> tasksFor(String opportunityId) async {
+    final rows = [
+      for (final task in _tasks)
+        if (task.opportunityId == opportunityId) task,
+    ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List.unmodifiable(rows);
+  }
 
   @override
   Future<void> saveOpportunity(Opportunity opportunity) async {
@@ -55,8 +77,38 @@ class InMemoryOpportunityRepository implements OpportunityRepository {
   }
 
   @override
+  Future<void> saveTask(OpportunityTask task) async {
+    _tasks.add(task);
+  }
+
+  @override
+  Future<void> updateTask(OpportunityTask task) async {
+    final index = _tasks.indexWhere((item) => item.id == task.id);
+    if (index >= 0) {
+      _tasks[index] = task;
+    } else {
+      _tasks.add(task);
+    }
+  }
+
+  @override
+  Future<void> deleteTask(String taskId) async {
+    _tasks.removeWhere((task) => task.id == taskId);
+  }
+
+  @override
   String nextDocumentNumber() =>
       (_documentBase + _opportunities.length).toString().padLeft(9, '0');
+
+  @override
+  String nextTaskDocumentNumber() {
+    var highest = _documentBase;
+    for (final task in _tasks) {
+      final digits = int.tryParse(task.documentNumber);
+      if (digits != null && digits > highest) highest = digits;
+    }
+    return (highest + 1).toString().padLeft(9, '0');
+  }
 
   @override
   String nextCode() {

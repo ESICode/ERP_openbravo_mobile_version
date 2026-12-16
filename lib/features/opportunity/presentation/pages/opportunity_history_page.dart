@@ -176,7 +176,11 @@ class _OpportunityHistoryPageState
         else
           for (var index = 0; index < visible.length; index++) ...[
             if (index > 0) const SizedBox(height: 12),
-            OpportunityCard(opportunity: visible[index]),
+            OpportunityCard(
+              opportunity: visible[index],
+              onTap: () =>
+                  context.push(Routes.opportunityDetailPath(visible[index].id)),
+            ),
           ],
       ],
     );

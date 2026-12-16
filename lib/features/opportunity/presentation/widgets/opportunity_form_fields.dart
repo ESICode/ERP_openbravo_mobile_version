@@ -230,6 +230,7 @@ class OpportunityDateField extends StatelessWidget {
     required this.onTap,
     this.isRequired = false,
     this.hasError = false,
+    this.icon = Icons.calendar_today_rounded,
     super.key,
   });
 
@@ -238,6 +239,7 @@ class OpportunityDateField extends StatelessWidget {
   final VoidCallback onTap;
   final bool isRequired;
   final bool hasError;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -263,11 +265,7 @@ class OpportunityDateField extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
-                Icons.calendar_today_rounded,
-                size: 16,
-                color: AppPalette.muted,
-              ),
+              Icon(icon, size: 16, color: AppPalette.muted),
             ],
           ),
         ),

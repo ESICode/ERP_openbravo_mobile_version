@@ -47,6 +47,30 @@ abstract final class Routes {
   static const String opportunityContactCreate =
       '$opportunityCreate/$opportunityContactCreateSegment';
 
+  /// Riwayat peluang → Detail peluang.
+  static const String opportunityDetailSegment = ':id';
+  static String opportunityDetailPath(String id) =>
+      '$opportunity/${Uri.encodeComponent(id)}';
+
+  /// Detail peluang → Tambah task.
+  static const String opportunityTaskCreateSegment = 'tasks/create';
+  static String opportunityTaskCreatePath(String opportunityId) =>
+      '${opportunityDetailPath(opportunityId)}/$opportunityTaskCreateSegment';
+
+  /// Detail peluang → Detail task.
+  static const String opportunityTaskDetailSegment = 'tasks/:taskId';
+  static String opportunityTaskDetailPath(
+    String opportunityId,
+    String taskId,
+  ) =>
+      '${opportunityDetailPath(opportunityId)}/tasks/'
+      '${Uri.encodeComponent(taskId)}';
+
+  /// Detail peluang → Ubah task.
+  static const String opportunityTaskEditSegment = 'tasks/:taskId/edit';
+  static String opportunityTaskEditPath(String opportunityId, String taskId) =>
+      '${opportunityTaskDetailPath(opportunityId, taskId)}/edit';
+
   /// Dashboard → Presensi manual.
   static const String attendanceSegment = 'attendance';
   static const String attendance = '/attendance';
