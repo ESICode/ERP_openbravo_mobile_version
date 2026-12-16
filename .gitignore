@@ -5,11 +5,10 @@
 *.swp
 .DS_Store
 
-# Local build configuration (hosts and credentials). `.env.example` is the
-# committed template; every other .env file stays on the machine.
+# Optional local overrides for `flutter run --dart-define-from-file=.env`.
+# The app has a built-in middleware address, so no file is needed. Stays on the
+# machine; never commit hosts or credentials.
 .env
-.env.*
-!.env.example
 .atom/
 .build/
 .buildlog/

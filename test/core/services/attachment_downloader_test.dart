@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hr_app/core/config/env.dart';
 import 'package:hr_app/core/network/endpoints/file_endpoints.dart';
 import 'package:hr_app/core/notifications/local_notification_service.dart';
 import 'package:hr_app/core/services/attachment_downloader.dart';
@@ -283,9 +284,12 @@ void main() {
   test('file URLs encode reserved characters and keep one path segment', () {
     expect(
       FileEndpoints.download('Surat Dokter #1.pdf'),
-      '/api/files/Surat%20Dokter%20%231.pdf',
+      '${Env.defaultApiBaseUrl}/api/files/Surat%20Dokter%20%231.pdf',
     );
-    expect(FileEndpoints.download('folder/att_1.pdf'), '/api/files/att_1.pdf');
+    expect(
+      FileEndpoints.download('folder/att_1.pdf'),
+      '${Env.defaultApiBaseUrl}/api/files/att_1.pdf',
+    );
   });
 
   test('splits a file name into a base name and extension', () {

@@ -1,7 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hr_app/core/config/api_base_url.dart';
+import 'package:hr_app/core/config/env.dart';
 
 void main() {
+  group('Env', () {
+    test('falls back to the built-in middleware address', () {
+      expect(Env.defaultApiBaseUrl, 'http://192.168.242.47:8081');
+      expect(Env.apiBaseUrl, Env.defaultApiBaseUrl);
+    });
+  });
+
   group('buildApiBaseUrl', () {
     test('uses the full override when present', () {
       expect(

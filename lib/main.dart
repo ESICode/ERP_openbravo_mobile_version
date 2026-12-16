@@ -10,8 +10,6 @@ import 'app/bootstrap.dart';
 import 'app/providers.dart';
 import 'app/router/app_router.dart';
 import 'app/router/routes.dart';
-import 'core/config/api_facade.dart';
-import 'core/config/missing_config_app.dart';
 import 'core/logging/app_log.dart';
 import 'core/notifications/download_notification_payload.dart';
 
@@ -43,16 +41,6 @@ Future<void> main() async {
     AppLog.of('flutter').severe('Uncaught error', error, stack);
     return true;
   };
-
-  // No host is compiled into the app any more: without .env every request
-  // would fail with an opaque network error, so stop with a setup screen that
-  // names the missing keys instead.
-  if (!ApiFacade.isConfigured) {
-    AppLog.of('config')
-        .severe('Missing configuration: ${ApiFacade.missingKeys.join(', ')}');
-    runApp(const MissingConfigApp());
-    return;
-  }
 
   final container = await bootstrap();
 

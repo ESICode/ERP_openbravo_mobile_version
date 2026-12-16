@@ -1,9 +1,9 @@
 name: Build iOS IPA
 
-# Pushes build as well, but they only succeed once the hosts are configured: a
-# push cannot carry them and the app has none compiled in. Set the repository
-# variables (Settings → Secrets and variables → Actions → Variables → Variables)
-# or run the workflow by hand with the inputs below.
+# Builds on every push. The app ships with a built-in middleware address, so no
+# host input is required; run the workflow by hand (or set the repository
+# variables under Settings → Secrets and variables → Actions → Variables) to
+# point a build at a different server.
 on:
   push:
     branches: [ main ]
@@ -14,7 +14,7 @@ on:
         required: false
         type: string
       api_base_url:
-        description: 'Full middleware URL (wins over host/port). Empty = repository variable'
+        description: 'Full middleware URL (wins over host/port). Empty = built-in address'
         required: false
         type: string
       api_scheme:
@@ -57,11 +57,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # The app has no compiled-in hosts. Dispatch inputs win, then repository
-      # variables, then the committed `.env.example`, which carries the
-      # middleware host only. ERP_BASE_URL is only needed for the ERP form login
-      # (ERP_AUTH_MODE=session), so it is never required here.
-      - name: Write build configuration
+      # No host is required: the app falls back to its built-in middleware
+      # address. Dispatch inputs win over repository variables; when neither is
+      # set no `.env` is written and the build uses the default.
+      - name: Write optional build overrides
         env:
           ERP_BASE_URL: ${{ inputs.erp_base_url || vars.ERP_BASE_URL }}
           API_BASE_URL: ${{ inputs.api_base_url || vars.API_BASE_URL }}
@@ -69,10 +68,8 @@ jobs:
           API_HOST: ${{ inputs.api_host || vars.API_HOST }}
           API_PORT: ${{ inputs.api_port || vars.API_PORT }}
         run: |
-          if [ -z "$API_BASE_URL" ] && [ -z "$API_HOST" ]; then
-            echo "No API host supplied; using the committed .env.example."
-            cp .env.example .env
-          else
+          rm -f .env
+          if [ -n "$ERP_BASE_URL$API_BASE_URL$API_SCHEME$API_HOST$API_PORT" ]; then
             {
               echo "ERP_BASE_URL=$ERP_BASE_URL"
               echo "API_BASE_URL=$API_BASE_URL"
@@ -80,22 +77,23 @@ jobs:
               echo "API_HOST=$API_HOST"
               echo "API_PORT=$API_PORT"
             } > .env
+            echo "Using the supplied overrides:"
+            sed -E 's/^(ERP_USERNAME|ERP_PASSWORD)=.*/\1=***/' .env
+          else
+            echo "No overrides supplied; using the app's built-in middleware address."
           fi
-
-          # Without a middleware host the build could never sign in.
-          if ! grep -qE '^API_(HOST|BASE_URL)=.+' .env; then
-            echo "::error::No middleware host. Set API_HOST or API_BASE_URL (workflow input or repository variable), or fill it in .env.example."
-            exit 1
-          fi
-          sed -E 's/^(ERP_USERNAME|ERP_PASSWORD)=.*/\1=***/' .env
 
       # iOS 17+ refuses plain HTTP to an IP address unless that host is named in
-      # the ATS exceptions. The host comes from the `.env` written above, so it is
-      # injected here rather than committed to Info.plist.
+      # the ATS exceptions. The host comes from the `.env` written above, or the
+      # built-in default (mirrored in `Env.defaultApiBaseUrl`), so it is injected
+      # here rather than committed to Info.plist.
       - name: Allow the configured host over plain HTTP
         run: |
           plist=ios/Runner/Info.plist
-          read_env() { sed -n "s/^$1=\(.*\)$/\1/p" .env | head -1; }
+          read_env() {
+            if [ -f .env ]; then sed -n "s/^$1=\(.*\)$/\1/p" .env | head -1; fi
+            return 0
+          }
           host=$(read_env API_HOST)
           scheme=$(read_env API_SCHEME)
           api_url=$(read_env API_BASE_URL)
@@ -107,11 +105,9 @@ jobs:
             esac
           fi
           scheme=${scheme:-http}
+          # Keep in sync with `Env.defaultApiBaseUrl` in lib/core/config/env.dart.
+          host=${host:-192.168.242.47}
           host=${host%%:*}
-          if [ -z "$host" ]; then
-            echo "::error::Could not derive the API host for the ATS exception."
-            exit 1
-          fi
           if [ "$scheme" != "http" ]; then
             echo "$host is reached over $scheme; no ATS exception needed."
             exit 0
@@ -125,7 +121,12 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :NSAppTransportSecurity" "$plist"
 
       - name: Build unsigned app
-        run: flutter build ios --release --no-codesign --dart-define-from-file=.env
+        run: |
+          if [ -f .env ]; then
+            flutter build ios --release --no-codesign --dart-define-from-file=.env
+          else
+            flutter build ios --release --no-codesign
+          fi
 
       - name: Package IPA
         run: |

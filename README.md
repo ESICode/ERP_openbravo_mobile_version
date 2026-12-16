@@ -19,33 +19,18 @@ the splash. The dashboard bell keeps an in-app notification history.
 
 ## Running
 
-Configuration comes from a local `.env` file; no host is compiled into the app.
-Copy the template once:
+Configuration ships with the app: the middleware address is compiled in, so a
+plain `flutter run` works with no setup. The default is
+`http://192.168.242.47:8081` (`Env.defaultApiBaseUrl`).
+
+To point a build at another server, override the address with `--dart-define`
+(or a local, gitignored `.env` passed with `--dart-define-from-file=.env`):
 
 ```bash
-cp .env.example .env
+flutter run --dart-define=API_HOST=10.0.0.5 --dart-define=API_PORT=8081
 ```
 
-```dotenv
-ERP_BASE_URL=https://erp.example.com/btv
-
-# Either a full middleware URL...
-# API_BASE_URL=http://10.0.0.5:8081
-# ...or its parts.
-API_SCHEME=http
-API_HOST=10.0.0.5
-API_PORT=8081
-```
-
-Then pass it to every run and build:
-
-```bash
-flutter run --dart-define-from-file=.env
-```
-
-`.env` is gitignored and its values are embedded in the binary, so never commit
-credentials. A build without `.env` starts on a **Configuration missing** screen
-that names the missing keys, instead of failing later with network errors.
+Overrides are embedded in the binary, so never commit credentials.
 
 | Key | Purpose |
 |---|---|
@@ -55,10 +40,9 @@ that names the missing keys, instead of failing later with network errors.
 | `ERP_USERNAME` / `ERP_PASSWORD` | Optional prefill + static Basic credentials |
 | `ERP_AUTH_MODE` | `basic` (default), or `session` for form login + `JSESSIONID` |
 
-Only the middleware host is mandatory: basic authentication goes to
-`/api/auth/login` and later requests carry its token, so the ERP host is read
-only by the form-login path. A build without it starts normally; with
-`ERP_AUTH_MODE=session` it reports the missing key instead.
+The ERP host is read only by the form-login path, so a build without it starts
+normally; with `ERP_AUTH_MODE=session` the login simply cannot reach the ERP
+form until the host is supplied.
 
 Endpoints are absolute and live per domain under `lib/core/network/endpoints/`,
 so the host is visible at the call site:
@@ -74,7 +58,7 @@ joined to it, so the domain modules only ask the facade for a URL.
 Build an installable debug APK without a device attached:
 
 ```bash
-flutter build apk --debug --dart-define-from-file=.env
+flutter build apk --debug
 # → build/app/outputs/flutter-apk/app-debug.apk
 ```
 
@@ -85,12 +69,12 @@ in `android/app/build.gradle.kts` first.
 
 `.github/workflows/ios-build.yml` builds an **unsigned** IPA on a GitHub-hosted
 macOS runner, on every push to `main` or from *Actions → Build iOS IPA → Run
-workflow*. The hosts come from dispatch inputs, then repository variables, then
-the committed `.env.example` (middleware host only). A run with no middleware
-host fails with a message naming the missing key; `ERP_BASE_URL` is never
-required, because basic authentication does not use it. When the middleware is
-reached over plain HTTP, the job adds an ATS exception for that exact host to
-`Info.plist` at build time, which iOS 17+ requires for IP addresses.
+workflow*. No configuration is needed: the app falls back to its built-in
+middleware address. Dispatch inputs or repository variables can override the
+host for a different server; otherwise the build runs without a `.env`. When the
+middleware is reached over plain HTTP, the job adds an ATS exception for the
+effective host (the default is `192.168.242.47`) to `Info.plist` at build time,
+which iOS 17+ requires for IP addresses.
 
 The artifact cannot be installed on a phone by itself: iOS needs an Apple ID
 signature. With only Linux and an iPhone, sign and install it with

@@ -15,7 +15,7 @@ String stripTrailingSlashes(String value) {
 ///
 /// The full [override] wins when it is not empty; otherwise the URL is composed
 /// from [scheme], [host] and [port]. An empty result means the build supplied
-/// neither, which [Env.isConfigured] treats as a configuration error.
+/// neither, in which case `Env.apiBaseUrl` falls back to its built-in address.
 ///
 /// Pure so the precedence and trimming rules can be unit-tested without
 /// rebuilding the app with different `--dart-define` values.

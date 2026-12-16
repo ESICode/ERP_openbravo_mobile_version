@@ -11,13 +11,10 @@ abstract final class ApiFacade {
   static String get erpBaseUrl => Env.baseUrl;
 
   /// Middleware host, from `API_BASE_URL` or `API_SCHEME`/`API_HOST`/`API_PORT`.
+  ///
+  /// Falls back to the built-in middleware address when the build supplies no
+  /// override, so the app always has somewhere to call.
   static String get apiBaseUrl => Env.apiBaseUrl;
-
-  /// Whether the build supplied both hosts.
-  static bool get isConfigured => Env.isConfigured;
-
-  /// Keys the build still needs, for the setup screen.
-  static List<String> get missingKeys => Env.missingKeys;
 
   /// Absolute URL on the ERP host: [path] is appended to [erpBaseUrl].
   static String erp(String path) => resolve(erpBaseUrl, path);
@@ -28,8 +25,7 @@ abstract final class ApiFacade {
   /// Appends [path] to [baseUrl].
   ///
   /// An empty [baseUrl] keeps the path relative so unit tests can supply their
-  /// own Dio base URL; a real build is stopped by [isConfigured] before any
-  /// request is made.
+  /// own Dio base URL.
   static String resolve(String baseUrl, String path) {
     if (baseUrl.isEmpty) return path;
     return '$baseUrl$path';
