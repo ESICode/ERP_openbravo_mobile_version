@@ -35,7 +35,7 @@ class Opportunity {
   /// Customer ("mitra usaha") the opportunity belongs to.
   final String partnerName;
 
-  /// Expected revenue in rupiah, rendered as `Rp45.000.000`.
+  /// Expected revenue in rupiah, rendered as `Rp45,000,000`.
   final int estimatedRevenue;
 
   final DateTime createdAt;

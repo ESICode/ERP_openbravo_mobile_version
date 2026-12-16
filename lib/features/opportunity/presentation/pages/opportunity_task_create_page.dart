@@ -16,8 +16,8 @@ import '../widgets/opportunity_task_widgets.dart';
 
 /// Form for adding or editing a task of one opportunity.
 ///
-/// Task rows live in memory, so saving writes straight to the repository and
-/// pops `true`; the table that opened the form refreshes itself.
+/// Saving writes to the repository (encrypted SQLite in production) and pops
+/// `true`; the table that opened the form refreshes itself.
 class OpportunityTaskCreatePage extends ConsumerStatefulWidget {
   const OpportunityTaskCreatePage({
     required this.opportunityId,
@@ -64,11 +64,7 @@ class _OpportunityTaskCreatePageState
     super.initState();
     final task = widget.initialTask;
 
-    _document = TextEditingController(
-      text:
-          task?.documentNumber ??
-          ref.read(opportunityRepositoryProvider).nextTaskDocumentNumber(),
-    );
+    _document = TextEditingController(text: task?.documentNumber ?? '');
     _title.text = task?.title ?? '';
     _reminder.text = task?.reminder ?? OpportunityFixtures.defaultTaskReminder;
     _duration.text = task?.duration ?? OpportunityFixtures.defaultTaskDuration;
@@ -84,7 +80,20 @@ class _OpportunityTaskCreatePageState
     _organization = task?.organization;
     _opportunityId = task?.opportunityId ?? widget.opportunityId;
 
+    if (!_isEditing) _loadDocumentNumber();
     _loadOpportunities();
+  }
+
+  Future<void> _loadDocumentNumber() async {
+    try {
+      final number = await ref
+          .read(opportunityRepositoryProvider)
+          .nextTaskDocumentNumber();
+      if (!mounted) return;
+      _document.text = number;
+    } on Object {
+      if (mounted) _showMessage(AppStrings.unknown);
+    }
   }
 
   @override

@@ -23,7 +23,7 @@ class AppDatabase {
   /// is removed once when the encrypted database is first opened.
   static const String legacyFileName = 'hr_app.db';
 
-  static const int _version = 3;
+  static const int _version = 4;
 
   /// The activity assignee directory, cached so the picker keeps working
   /// offline.
@@ -35,6 +35,16 @@ class AppDatabase {
 
   /// Locally-owned reimbursement claims, kept in the same encrypted database.
   static const String reimbursementClaimsTable = 'reimbursement_claims';
+
+  /// Locally-owned sales opportunities and their related rows.
+  static const String opportunitiesTable = 'opportunities';
+  static const String opportunityTasksTable = 'opportunity_tasks';
+  static const String opportunityPartnersTable = 'opportunity_partners';
+  static const String opportunityContactsTable = 'opportunity_contacts';
+
+  /// Small key/value flags for the opportunity module, such as the one-time
+  /// seed marker so deleted fixtures are not recreated on the next launch.
+  static const String opportunityMetaTable = 'opportunity_meta';
 
   /// Test hook: when set, opens the supplied database instead of the platform
   /// one. `sqflite_common_ffi` uses this for in-memory tests.
@@ -90,6 +100,7 @@ class AppDatabase {
     await _createAssignees(db);
     await _createMedicalClaims(db);
     await _createReimbursementClaims(db);
+    await _createOpportunities(db);
   }
 
   static Future<void> _upgradeSchema(
@@ -99,6 +110,7 @@ class AppDatabase {
   ) async {
     if (oldVersion < 2) await _createMedicalClaims(db);
     if (oldVersion < 3) await _createReimbursementClaims(db);
+    if (oldVersion < 4) await _createOpportunities(db);
   }
 
   static Future<void> _createAssignees(Database db) async {
@@ -164,9 +176,92 @@ class AppDatabase {
     );
   }
 
-  /// Clears cached network data on logout. Medical claims are user data and are
-  /// intentionally left in place. Failures are ignored: a stale cache is better
-  /// than blocking sign-out.
+  static Future<void> _createOpportunities(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $opportunitiesTable (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL,
+        name TEXT NOT NULL,
+        partner_name TEXT NOT NULL,
+        estimated_revenue INTEGER NOT NULL,
+        created_at INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        document_number TEXT NOT NULL DEFAULT '',
+        organization TEXT NOT NULL DEFAULT '',
+        currency TEXT NOT NULL DEFAULT 'IDR',
+        target_date INTEGER,
+        contact_name TEXT NOT NULL DEFAULT '',
+        partner_category TEXT NOT NULL DEFAULT '',
+        owner TEXT NOT NULL DEFAULT '',
+        co_owner TEXT NOT NULL DEFAULT '',
+        notes TEXT NOT NULL DEFAULT ''
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_opportunities_created '
+      'ON $opportunitiesTable(created_at DESC)',
+    );
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $opportunityTasksTable (
+        id TEXT PRIMARY KEY,
+        document_number TEXT NOT NULL DEFAULT '',
+        organization TEXT NOT NULL DEFAULT '',
+        title TEXT NOT NULL,
+        type TEXT NOT NULL,
+        status TEXT NOT NULL,
+        start_date INTEGER NOT NULL,
+        due_date INTEGER NOT NULL,
+        start_time TEXT NOT NULL DEFAULT '',
+        reminder TEXT NOT NULL DEFAULT '',
+        duration TEXT NOT NULL DEFAULT '',
+        assignee TEXT NOT NULL DEFAULT '',
+        pic TEXT NOT NULL DEFAULT '',
+        opportunity_id TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_opportunity_tasks_opportunity '
+      'ON $opportunityTasksTable(opportunity_id, created_at DESC)',
+    );
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $opportunityPartnersTable (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        code TEXT NOT NULL DEFAULT '',
+        category TEXT NOT NULL DEFAULT '',
+        tax_number TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        email TEXT NOT NULL DEFAULT '',
+        address TEXT NOT NULL DEFAULT ''
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $opportunityContactsTable (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        partner_name TEXT NOT NULL DEFAULT '',
+        position TEXT NOT NULL DEFAULT '',
+        phone TEXT NOT NULL DEFAULT '',
+        email TEXT NOT NULL DEFAULT ''
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $opportunityMetaTable (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+  }
+
+  /// Clears cached network data on logout. Medical claims and opportunities
+  /// are user data and are intentionally left in place. Failures are ignored: a
+  /// stale cache is better than blocking sign-out.
   Future<void> clearAll() async {
     try {
       final db = await database;

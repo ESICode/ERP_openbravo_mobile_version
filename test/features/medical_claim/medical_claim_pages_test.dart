@@ -119,7 +119,7 @@ void main() {
 
     expect(find.text(AppStrings.medicalClaimTitle), findsOneWidget);
     expect(find.text(AppStrings.medicalClaimBalanceTitle), findsOneWidget);
-    expect(find.text('Rp 6.760.000'), findsOneWidget);
+    expect(find.text('Rp 6,760,000'), findsOneWidget);
     expect(find.text(AppStrings.medicalClaimHistoryTitle), findsOneWidget);
     expect(find.text('MC-2026-012'), findsOneWidget);
     expect(find.text('Rawat jalan'), findsWidgets);
@@ -145,12 +145,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.medicalClaimBalanceHidden), findsOneWidget);
-    expect(find.text('Rp 6.760.000'), findsNothing);
+    expect(find.text('Rp 6,760,000'), findsNothing);
 
     await tester.tap(find.byIcon(Icons.visibility_off_outlined));
     await tester.pumpAndSettle();
 
-    expect(find.text('Rp 6.760.000'), findsOneWidget);
+    expect(find.text('Rp 6,760,000'), findsOneWidget);
   });
 
   testWidgets('employee detail shows the claim and approval timeline', (
@@ -171,7 +171,7 @@ void main() {
       find.text(AppStrings.medicalClaimEmployeeDetailTitle),
       findsOneWidget,
     );
-    expect(find.text('Rp 450.000'), findsOneWidget);
+    expect(find.text('Rp 450,000'), findsOneWidget);
     expect(find.text(AppStrings.medicalClaimDetailSection), findsOneWidget);
     expect(find.text(AppStrings.medicalClaimStatusSection), findsOneWidget);
     expect(find.text(AppStrings.medicalClaimStepSubmitted), findsOneWidget);
@@ -191,7 +191,7 @@ void main() {
     expect(find.text('Menunggu (9)'), findsOneWidget);
     expect(find.text(AppStrings.approvalsHistoryTab), findsOneWidget);
     expect(find.text(AppStrings.medicalClaimBalanceTitle), findsNothing);
-    expect(find.text('Rp 6.760.000'), findsNothing);
+    expect(find.text('Rp 6,760,000'), findsNothing);
     expect(find.text('Syelly Nawilna'), findsWidgets);
   });
 
@@ -290,7 +290,7 @@ void main() {
 
     expect(find.text(AppStrings.medicalClaimSubmitSuccess), findsOneWidget);
     expect(find.text('Klinik Uji'), findsOneWidget);
-    expect(find.text('Rp 450.000'), findsWidgets);
+    expect(find.text('Rp 450,000'), findsWidgets);
   });
 
   testWidgets('create returns the filter to the current month', (tester) async {

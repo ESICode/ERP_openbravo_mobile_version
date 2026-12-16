@@ -139,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.reimbursementDetailTitle), findsWidgets);
-    expect(find.text('Rp 450.000'), findsOneWidget);
+    expect(find.text('Rp 450,000'), findsOneWidget);
     expect(find.text(AppStrings.reimbursementDetailSection), findsOneWidget);
     expect(find.text(AppStrings.reimbursementStatusSection), findsOneWidget);
     expect(find.text(AppStrings.medicalClaimStepSubmitted), findsOneWidget);
@@ -222,7 +222,7 @@ void main() {
 
     expect(find.text(AppStrings.reimbursementSubmitSuccess), findsOneWidget);
     expect(find.text('Perjalanan ke bandung'), findsWidgets);
-    expect(find.text('Rp 450.000'), findsWidgets);
+    expect(find.text('Rp 450,000'), findsWidgets);
   });
 
   testWidgets('create returns the filter to the current month', (tester) async {

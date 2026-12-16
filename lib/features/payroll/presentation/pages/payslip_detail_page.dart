@@ -496,7 +496,7 @@ TextStyle _labelStyle({required bool isTotal}) {
 /// Amount style: tabular figures give every digit the same advance width, so a
 /// Amount style: tabular figures keep every digit the same width; the value is
 /// left-aligned at the shared amount start so `50.000`, `250.000` and
-/// `7.000.000` all begin on the same x.
+/// `7,000,000` all begin on the same x.
 TextStyle _valueStyle({required bool isTotal}) {
   return _labelStyle(isTotal: isTotal)
       .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);

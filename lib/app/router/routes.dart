@@ -52,6 +52,11 @@ abstract final class Routes {
   static String opportunityDetailPath(String id) =>
       '$opportunity/${Uri.encodeComponent(id)}';
 
+  /// Detail peluang → Ubah peluang.
+  static const String opportunityEditSegment = 'edit';
+  static String opportunityEditPath(String id) =>
+      '${opportunityDetailPath(id)}/$opportunityEditSegment';
+
   /// Detail peluang → Tambah task.
   static const String opportunityTaskCreateSegment = 'tasks/create';
   static String opportunityTaskCreatePath(String opportunityId) =>

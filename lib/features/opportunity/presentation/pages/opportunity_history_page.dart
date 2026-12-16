@@ -13,10 +13,10 @@ import '../widgets/opportunity_widgets.dart';
 
 /// History of the signed-in user's sales opportunities.
 ///
-/// The rows come from [opportunityRepositoryProvider], which currently keeps
-/// them in memory. The status, period and search filters are applied locally,
-/// and the period defaults to the month of the newest row so the list opens on
-/// something visible.
+/// The rows come from [opportunityRepositoryProvider], backed by the encrypted
+/// on-device database. The status, period and search filters are applied
+/// locally, and the period defaults to the month of the newest row so the list
+/// opens on something visible.
 class OpportunityHistoryPage extends ConsumerStatefulWidget {
   const OpportunityHistoryPage({super.key});
 

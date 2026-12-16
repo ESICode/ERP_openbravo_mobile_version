@@ -125,9 +125,9 @@ void main() {
       expect(find.text('PLG-0012'), findsOneWidget);
       expect(find.text('Pengadaan meja kantor'), findsOneWidget);
       expect(find.text('PT Sinar Abadi'), findsOneWidget);
-      // The history card drops the space in `Rp45.000.000`.
-      expect(find.text('Rp45.000.000'), findsOneWidget);
-      expect(find.text('Rp18.500.000'), findsOneWidget);
+      // The history card drops the space in `Rp45,000,000`.
+      expect(find.text('Rp45,000,000'), findsOneWidget);
+      expect(find.text('Rp18,500,000'), findsOneWidget);
       expect(find.text('8 Des 2026'), findsOneWidget);
       expect(
         find.text(AppStrings.formatMonthYearLong(DateTime(2026, 12))),
@@ -278,6 +278,19 @@ void main() {
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
 
+      await tester.ensureVisible(find.text(AppStrings.opportunityRevenueHint));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField &&
+              widget.decoration?.hintText == AppStrings.opportunityRevenueHint,
+        ),
+        '45000000',
+      );
+      await tester.pump();
+      expect(find.text('45,000,000'), findsOneWidget);
+
       await tester.tap(find.text(AppStrings.opportunitySave));
       await tester.pumpAndSettle();
 
@@ -286,6 +299,9 @@ void main() {
       expect(rows.first.code, 'PLG-0013');
       expect(rows.first.name, 'Instalasi jaringan kantor');
       expect(rows.first.status.name, 'won');
+      expect(rows.first.estimatedRevenue, 45000000);
+      // The fixture PLG-0012 and the new draft share the same amount.
+      expect(find.text('Rp45,000,000'), findsNWidgets(2));
 
       expect(find.text(AppStrings.opportunitySaved), findsOneWidget);
       expect(find.text('Instalasi jaringan kantor'), findsOneWidget);

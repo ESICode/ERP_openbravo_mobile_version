@@ -1199,6 +1199,9 @@ abstract final class AppStrings {
   static const String opportunityCreateTitle = 'Peluang';
   static const String opportunityCreateSubtitle =
       'Lengkapi detail peluang penjualan Anda.';
+  static const String opportunityEditTitle = 'Ubah peluang';
+  static const String opportunityEditSubtitle =
+      'Perbarui detail peluang penjualan Anda.';
   static const String opportunitySectionMain = 'Informasi utama';
   static const String opportunityNameLabel = 'Nama peluang';
   static const String opportunityNameHint = 'Masukkan nama peluang';
@@ -1232,6 +1235,16 @@ abstract final class AppStrings {
   static const String opportunityRequired =
       'Lengkapi kolom wajib terlebih dahulu.';
   static const String opportunitySaved = 'Peluang berhasil disimpan.';
+  static const String opportunityUpdated = 'Peluang berhasil diperbarui.';
+  static const String opportunityDeleted = 'Peluang berhasil dihapus.';
+  static const String opportunityActionFailed = 'Peluang gagal diperbarui.';
+  static const String opportunityEdit = 'Ubah peluang';
+  static const String opportunityDelete = 'Hapus peluang';
+  static const String opportunityDeleteConfirmTitle = 'Hapus peluang?';
+  static const String opportunityDeleteConfirmMessage =
+      'Peluang beserta task di dalamnya akan dihapus dan tidak dapat '
+      'dikembalikan.';
+  static const String opportunityDeleteAction = 'Hapus';
 
   static const String opportunityPartnerCreateTitle = 'Pelanggan Baru';
   static const String opportunityPartnerCreateSubtitle =
@@ -1425,16 +1438,16 @@ abstract final class AppStrings {
   static String formatDateRange(DateTime start, DateTime end) =>
       '${formatDate(start)} - ${formatDate(end)}';
 
-  /// Indonesian rupiah without decimals, e.g. `Rp 7.850.000`.
+  /// Indonesian rupiah without decimals, e.g. `Rp 7,850,000`.
   static String formatRupiah(int amount) => 'Rp ${formatAmount(amount)}';
 
-  /// Just the grouped number, e.g. `7.850.000`, so a page can align the `Rp`
+  /// Just the grouped number, e.g. `7,850,000`, so a page can align the `Rp`
   /// and the value in separate columns.
   static String formatAmount(int amount) {
     final digits = amount.abs().toString();
     final buffer = StringBuffer();
     for (var index = 0; index < digits.length; index++) {
-      if (index > 0 && (digits.length - index) % 3 == 0) buffer.write('.');
+      if (index > 0 && (digits.length - index) % 3 == 0) buffer.write(',');
       buffer.write(digits[index]);
     }
     return '${amount < 0 ? '-' : ''}$buffer';

@@ -61,6 +61,9 @@ class OpportunityDetailPage extends ConsumerWidget {
                         child: _DetailBody(
                           opportunity: opportunity,
                           onAddTask: () => _openAddTask(context, ref),
+                          onEdit: () => _openEdit(context, ref, opportunity),
+                          onDelete: () =>
+                              _deleteOpportunity(context, ref, opportunity),
                         ),
                       ),
               ),
@@ -85,6 +88,78 @@ class OpportunityDetailPage extends ConsumerWidget {
       );
   }
 
+  Future<void> _openEdit(
+    BuildContext context,
+    WidgetRef ref,
+    Opportunity opportunity,
+  ) async {
+    final saved = await context.push<bool>(
+      Routes.opportunityEditPath(opportunity.id),
+      extra: opportunity,
+    );
+    if (!context.mounted || saved != true) return;
+
+    ref.invalidate(opportunityDetailProvider(opportunity.id));
+    ref.invalidate(opportunityHistoryProvider);
+    ref.invalidate(opportunityPartnersProvider);
+    ref.invalidate(opportunityContactsProvider);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(content: Text(AppStrings.opportunityUpdated)),
+      );
+  }
+
+  Future<void> _deleteOpportunity(
+    BuildContext context,
+    WidgetRef ref,
+    Opportunity opportunity,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text(AppStrings.opportunityDeleteConfirmTitle),
+        content: const Text(AppStrings.opportunityDeleteConfirmMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text(AppStrings.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(AppStrings.opportunityDeleteAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await ref
+          .read(opportunityRepositoryProvider)
+          .deleteOpportunity(opportunity.id);
+      if (!context.mounted) return;
+      ref.invalidate(opportunityHistoryProvider);
+      ref.invalidate(opportunityDetailProvider(opportunity.id));
+      ref.invalidate(opportunityTasksProvider(opportunity.id));
+      final messenger = ScaffoldMessenger.of(context);
+      _back(context);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text(AppStrings.opportunityDeleted)),
+        );
+    } on Object {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text(AppStrings.opportunityActionFailed)),
+          );
+      }
+    }
+  }
+
   static void _back(BuildContext context) {
     if (context.canPop()) {
       context.pop();
@@ -95,10 +170,17 @@ class OpportunityDetailPage extends ConsumerWidget {
 }
 
 class _DetailBody extends ConsumerWidget {
-  const _DetailBody({required this.opportunity, required this.onAddTask});
+  const _DetailBody({
+    required this.opportunity,
+    required this.onAddTask,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final Opportunity opportunity;
   final VoidCallback onAddTask;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -107,7 +189,11 @@ class _DetailBody extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
       children: [
-        _DetailCard(opportunity: opportunity),
+        _DetailCard(
+          opportunity: opportunity,
+          onEdit: onEdit,
+          onDelete: onDelete,
+        ),
         const SizedBox(height: 26),
         OpportunityTaskSection(
           opportunityId: opportunity.id,
@@ -120,9 +206,15 @@ class _DetailBody extends ConsumerWidget {
 }
 
 class _DetailCard extends StatelessWidget {
-  const _DetailCard({required this.opportunity});
+  const _DetailCard({
+    required this.opportunity,
+    required this.onEdit,
+    required this.onDelete,
+  });
 
   final Opportunity opportunity;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   String _value(String value) {
     final trimmed = value.trim();
@@ -143,12 +235,30 @@ class _DetailCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              AppStrings.formatDate(opportunity.createdAt),
-              style: const TextStyle(fontSize: 11.5, color: AppPalette.faint),
-            ),
+          Row(
+            children: [
+              const Spacer(),
+              Text(
+                AppStrings.formatDate(opportunity.createdAt),
+                style: const TextStyle(fontSize: 11.5, color: AppPalette.faint),
+              ),
+              const SizedBox(width: 10),
+              _DetailActionButton(
+                icon: Icons.edit_outlined,
+                tooltip: AppStrings.opportunityEdit,
+                color: const Color(0xFF7C3AED),
+                background: const Color(0xFFF1E9FF),
+                onTap: onEdit,
+              ),
+              const SizedBox(width: 6),
+              _DetailActionButton(
+                icon: Icons.delete_outline_rounded,
+                tooltip: AppStrings.opportunityDelete,
+                color: AppPalette.danger,
+                background: AppPalette.dangerSurface,
+                onTap: onDelete,
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           Row(
@@ -274,6 +384,41 @@ class _DetailCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DetailActionButton extends StatelessWidget {
+  const _DetailActionButton({
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.background,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final Color background;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox.square(
+        dimension: 32,
+        child: Material(
+          color: background,
+          borderRadius: BorderRadius.circular(8),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: Icon(icon, size: 17, color: color),
+          ),
+        ),
       ),
     );
   }

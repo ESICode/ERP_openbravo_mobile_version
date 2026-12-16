@@ -70,7 +70,7 @@ void main() {
 
     expect(find.text(AppStrings.payslipHistoryTitle), findsOneWidget);
     expect(find.text('SLP-2026-10-2601002'), findsOneWidget);
-    expect(find.text('Rp 7.850.000'), findsOneWidget);
+    expect(find.text('Rp 7,850,000'), findsOneWidget);
     expect(find.text(AppStrings.payslipPasswordTitle), findsNothing);
   });
 
@@ -102,7 +102,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(AppStrings.payslipDetailTitle), findsOneWidget);
-    expect(find.text('7.850.000'), findsWidgets);
+    expect(find.text('7,850,000'), findsWidgets);
     expect(find.text('Gaji Pokok'), findsOneWidget);
     expect(find.text('BPJS Ketenagakerjaan'), findsOneWidget);
     expect(find.text(AppStrings.payslipDownload), findsOneWidget);
@@ -160,12 +160,12 @@ void main() {
 
     // Amounts begin on the same x in both sections (left-aligned).
     expect(
-      tester.getTopLeft(find.text('7.000.000')).dx,
-      tester.getTopLeft(find.text('250.000')).dx,
+      tester.getTopLeft(find.text('7,000,000')).dx,
+      tester.getTopLeft(find.text('250,000')).dx,
     );
     expect(
-      tester.getTopLeft(find.text('7.000.000')).dx,
-      tester.getTopLeft(find.text('200.000')).dx,
+      tester.getTopLeft(find.text('7,000,000')).dx,
+      tester.getTopLeft(find.text('200,000')).dx,
     );
 
     // Section headings are dark ink, not the muted row colour.

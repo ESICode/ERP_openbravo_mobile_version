@@ -41,6 +41,7 @@ import '../../features/medical_claim/presentation/pages/medical_claim_create_pag
 import '../../features/medical_claim/presentation/pages/medical_claim_detail_page.dart';
 import '../../features/medical_claim/presentation/pages/medical_claim_page.dart';
 import '../../features/more/presentation/pages/more_page.dart';
+import '../../features/opportunity/domain/entities/opportunity.dart';
 import '../../features/opportunity/domain/entities/opportunity_task.dart';
 import '../../features/opportunity/presentation/pages/opportunity_contact_create_page.dart';
 import '../../features/opportunity/presentation/pages/opportunity_create_page.dart';
@@ -173,6 +174,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, state) =>
                     OpportunityDetailPage(id: state.pathParameters['id'] ?? ''),
                 routes: [
+                  GoRoute(
+                    path: Routes.opportunityEditSegment,
+                    redirect: (_, state) {
+                      final extra = state.extra;
+                      if (extra is Opportunity) return null;
+                      return Routes.opportunityDetailPath(
+                        state.pathParameters['id'] ?? '',
+                      );
+                    },
+                    builder: (_, state) => OpportunityCreatePage(
+                      initialOpportunity: state.extra! as Opportunity,
+                    ),
+                  ),
                   GoRoute(
                     path: Routes.opportunityTaskCreateSegment,
                     builder: (_, state) => OpportunityTaskCreatePage(

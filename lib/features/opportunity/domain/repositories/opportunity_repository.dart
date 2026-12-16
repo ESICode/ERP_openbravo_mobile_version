@@ -5,9 +5,9 @@ import '../entities/partner.dart';
 
 /// Storage for the opportunity screens.
 ///
-/// No middleware endpoint serves these yet, so the only implementation keeps
-/// the rows in memory. Swapping it for an HTTP datasource is the one change the
-/// pages need when `/api/opportunity` exists.
+/// The app uses the encrypted on-device SQLite implementation; the in-memory
+/// implementation stays available for widget tests and keeps the same
+/// behaviour.
 abstract interface class OpportunityRepository {
   /// Opportunities for the signed-in user, newest first.
   Future<List<Opportunity>> history();
@@ -21,10 +21,15 @@ abstract interface class OpportunityRepository {
   /// Contacts offered by the "Kontak" picker.
   Future<List<Contact>> contacts();
 
-  /// Tasks filed under one opportunity, oldest first.
+  /// Tasks filed under one opportunity, newest first.
   Future<List<OpportunityTask>> tasksFor(String opportunityId);
 
   Future<void> saveOpportunity(Opportunity opportunity);
+
+  Future<void> updateOpportunity(Opportunity opportunity);
+
+  /// Removes the opportunity and every task filed under it.
+  Future<void> deleteOpportunity(String opportunityId);
 
   Future<void> savePartner(Partner partner);
 
@@ -37,11 +42,11 @@ abstract interface class OpportunityRepository {
   Future<void> deleteTask(String taskId);
 
   /// Next document number for the draft form, e.g. `000029347`.
-  String nextDocumentNumber();
+  Future<String> nextDocumentNumber();
 
   /// Next document number for a task, e.g. `000029348`.
-  String nextTaskDocumentNumber();
+  Future<String> nextTaskDocumentNumber();
 
   /// Next business code for a saved opportunity, e.g. `PLG-0013`.
-  String nextCode();
+  Future<String> nextCode();
 }

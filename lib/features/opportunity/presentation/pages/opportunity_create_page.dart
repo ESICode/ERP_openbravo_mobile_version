@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/routes.dart';
+import '../../../../core/formatting/currency_input_formatter.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_page_header.dart';
 import '../../data/opportunity_fixtures.dart';
@@ -14,14 +15,17 @@ import '../../opportunity_providers.dart';
 import '../widgets/opportunity_form_fields.dart';
 import '../widgets/opportunity_widgets.dart';
 
-/// Draft form for a new sales opportunity.
+/// Form for creating or editing a sales opportunity.
 ///
-/// No middleware endpoint serves opportunities yet, so saving writes to the
-/// in-memory repository and pops `true` so the history list knows to refresh.
-/// The customer and contact fields can also create their records through the
-/// two sub-forms, which return the saved entity as the pop result.
+/// Saving writes to the encrypted on-device repository and pops `true` so the
+/// history list or detail page knows to refresh. The customer and contact
+/// fields can also create their records through the two sub-forms, which return
+/// the saved entity as the pop result.
 class OpportunityCreatePage extends ConsumerStatefulWidget {
-  const OpportunityCreatePage({super.key});
+  const OpportunityCreatePage({this.initialOpportunity, super.key});
+
+  /// When set the form edits this opportunity instead of creating a new one.
+  final Opportunity? initialOpportunity;
 
   @override
   ConsumerState<OpportunityCreatePage> createState() =>
@@ -46,12 +50,49 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
   Set<String> _errors = {};
   bool _saving = false;
 
+  bool get _isEditing => widget.initialOpportunity != null;
+
   @override
   void initState() {
     super.initState();
-    _document = TextEditingController(
-      text: ref.read(opportunityRepositoryProvider).nextDocumentNumber(),
-    );
+    final existing = widget.initialOpportunity;
+    _document = TextEditingController(text: existing?.documentNumber ?? '');
+    if (existing != null) {
+      _name.text = existing.name;
+      _revenue.text = CurrencyAmountInputFormatter.format(
+        existing.estimatedRevenue,
+      );
+      _notes.text = existing.notes;
+      _organization = existing.organization.isEmpty
+          ? OpportunityFixtures.organizations.first
+          : existing.organization;
+      _currency = existing.currency.isEmpty
+          ? OpportunityFixtures.currencies.first
+          : existing.currency;
+      _targetDate = existing.targetDate;
+      _partnerName = existing.partnerName.isEmpty ? null : existing.partnerName;
+      _contactName = existing.contactName.isEmpty ? null : existing.contactName;
+      _partnerCategory = existing.partnerCategory.isEmpty
+          ? null
+          : existing.partnerCategory;
+      _owner = existing.owner.isEmpty ? null : existing.owner;
+      _coOwner = existing.coOwner.isEmpty ? null : existing.coOwner;
+      _status = existing.status;
+    } else {
+      _loadDocumentNumber();
+    }
+  }
+
+  Future<void> _loadDocumentNumber() async {
+    try {
+      final number = await ref
+          .read(opportunityRepositoryProvider)
+          .nextDocumentNumber();
+      if (!mounted) return;
+      _document.text = number;
+    } on Object {
+      if (mounted) _showMessage(AppStrings.unknown);
+    }
   }
 
   @override
@@ -290,14 +331,37 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
     setState(() => _saving = true);
     try {
       final repository = ref.read(opportunityRepositoryProvider);
-      final code = repository.nextCode();
-      await repository.saveOpportunity(
-        Opportunity(
+      final existing = widget.initialOpportunity;
+      final revenue = CurrencyAmountInputFormatter.parse(_revenue.text);
+      final Opportunity opportunity;
+      if (existing != null) {
+        opportunity = Opportunity(
+          id: existing.id,
+          code: existing.code,
+          name: name,
+          partnerName: _partnerName!,
+          estimatedRevenue: revenue,
+          createdAt: existing.createdAt,
+          status: _status!,
+          documentNumber: _document.text.trim(),
+          organization: _organization ?? '',
+          currency: _currency ?? '',
+          targetDate: _targetDate,
+          contactName: _contactName ?? '',
+          partnerCategory: _partnerCategory ?? '',
+          owner: _owner ?? '',
+          coOwner: _coOwner ?? '',
+          notes: _notes.text.trim(),
+        );
+        await repository.updateOpportunity(opportunity);
+      } else {
+        final code = await repository.nextCode();
+        opportunity = Opportunity(
           id: code.toLowerCase(),
           code: code,
           name: name,
           partnerName: _partnerName!,
-          estimatedRevenue: int.tryParse(_revenue.text.trim()) ?? 0,
+          estimatedRevenue: revenue,
           createdAt: DateTime.now(),
           status: _status!,
           documentNumber: _document.text.trim(),
@@ -309,8 +373,9 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
           owner: _owner ?? '',
           coOwner: _coOwner ?? '',
           notes: _notes.text.trim(),
-        ),
-      );
+        );
+        await repository.saveOpportunity(opportunity);
+      }
       if (!mounted) return;
       _leave(saved: true);
     } on Object {
@@ -351,8 +416,12 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
         body: Column(
           children: [
             AppPageHeader(
-              title: AppStrings.opportunityCreateTitle,
-              subtitle: AppStrings.opportunityCreateSubtitle,
+              title: _isEditing
+                  ? AppStrings.opportunityEditTitle
+                  : AppStrings.opportunityCreateTitle,
+              subtitle: _isEditing
+                  ? AppStrings.opportunityEditSubtitle
+                  : AppStrings.opportunityCreateSubtitle,
               topInset: topInset,
               subtitleIndent: false,
               onBack: () => _leave(),
@@ -487,8 +556,8 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
                           hint: AppStrings.opportunityRevenueHint,
                           controller: _revenue,
                           keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
+                          inputFormatters: const [
+                            CurrencyAmountInputFormatter(),
                           ],
                         ),
                         OpportunityTextField(

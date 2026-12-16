@@ -7,9 +7,9 @@ import '../opportunity_fixtures.dart';
 
 /// In-memory opportunity store seeded from [OpportunityFixtures].
 ///
-/// Rows saved from the forms stay for the rest of the session, so the history,
-/// the detail page and the pickers show them immediately; nothing is persisted
-/// across restarts.
+/// Rows saved from the forms stay in the repository for tests and immediate
+/// UI updates; production persists them in encrypted SQLite through
+/// `SqliteOpportunityRepository`.
 class InMemoryOpportunityRepository implements OpportunityRepository {
   InMemoryOpportunityRepository({
     List<Opportunity>? opportunities,
@@ -67,6 +67,24 @@ class InMemoryOpportunityRepository implements OpportunityRepository {
   }
 
   @override
+  Future<void> updateOpportunity(Opportunity opportunity) async {
+    final index = _opportunities.indexWhere(
+      (item) => item.id == opportunity.id,
+    );
+    if (index >= 0) {
+      _opportunities[index] = opportunity;
+    } else {
+      _opportunities.add(opportunity);
+    }
+  }
+
+  @override
+  Future<void> deleteOpportunity(String opportunityId) async {
+    _opportunities.removeWhere((item) => item.id == opportunityId);
+    _tasks.removeWhere((task) => task.opportunityId == opportunityId);
+  }
+
+  @override
   Future<void> savePartner(Partner partner) async {
     _partners.add(partner);
   }
@@ -97,11 +115,11 @@ class InMemoryOpportunityRepository implements OpportunityRepository {
   }
 
   @override
-  String nextDocumentNumber() =>
+  Future<String> nextDocumentNumber() async =>
       (_documentBase + _opportunities.length).toString().padLeft(9, '0');
 
   @override
-  String nextTaskDocumentNumber() {
+  Future<String> nextTaskDocumentNumber() async {
     var highest = _documentBase;
     for (final task in _tasks) {
       final digits = int.tryParse(task.documentNumber);
@@ -111,7 +129,7 @@ class InMemoryOpportunityRepository implements OpportunityRepository {
   }
 
   @override
-  String nextCode() {
+  Future<String> nextCode() async {
     var highest = 0;
     for (final item in _opportunities) {
       final digits = int.tryParse(item.code.split('-').last);
