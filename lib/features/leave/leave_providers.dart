@@ -28,6 +28,7 @@ final leaveApiDioProvider = Provider<Dio>((ref) {
     cookieJar: runtime.cookieJar,
     credentials: runtime.credentials,
     responseCache: ref.watch(responseCacheProvider),
+    networkStatus: runtime.networkStatus,
     onUnauthorized: () =>
         ref.read(authControllerProvider.notifier).sessionExpired(),
   );

@@ -10,6 +10,7 @@ import '../core/lifecycle/session_reset.dart';
 import '../core/logging/app_log.dart';
 import '../core/network/api_client.dart';
 import '../core/network/credential_store.dart';
+import '../core/network/network_status.dart';
 import '../core/runtime/app_runtime.dart';
 import '../core/storage/app_database.dart';
 import '../core/storage/key_value_store.dart';
@@ -32,6 +33,7 @@ Future<ProviderContainer> bootstrap() async {
   final secureStore = SecureStore();
   final credentials = CredentialStore();
   final database = AppDatabase(secureStore: secureStore);
+  final networkStatus = ConnectivityNetworkStatus();
 
   final cookieJarFuture = _buildStartupCookieJar();
 
@@ -39,6 +41,12 @@ Future<ProviderContainer> bootstrap() async {
   // needs it. AuthInterceptor awaits `credentials.ready`, so it is safe to let
   // this finish after `runApp`.
   credentials.awaitStartupLoad(_restoreCredentials(credentials, secureStore));
+
+  try {
+    await networkStatus.start().timeout(const Duration(seconds: 2));
+  } on Object {
+    // The connectivity check is a fast gate, never a startup blocker.
+  }
 
   final cookieJar = await cookieJarFuture;
 
@@ -55,6 +63,7 @@ Future<ProviderContainer> bootstrap() async {
     cookieJar: cookieJar,
     credentials: credentials,
     baseUrl: ApiFacade.erpBaseUrl,
+    networkStatus: networkStatus,
     onUnauthorized: onUnauthorized,
   );
 
@@ -72,6 +81,7 @@ Future<ProviderContainer> bootstrap() async {
     secureStore: secureStore,
     sessionReset: sessionReset,
     database: database,
+    networkStatus: networkStatus,
     cookieJar: cookieJar,
   );
 

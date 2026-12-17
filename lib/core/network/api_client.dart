@@ -10,6 +10,7 @@ import 'interceptors/auth_interceptor.dart';
 import 'interceptors/error_interceptor.dart';
 import 'interceptors/log_interceptor.dart';
 import 'interceptors/offline_cache_interceptor.dart';
+import 'network_status.dart';
 import 'unauthorized_handler.dart';
 
 /// Builds a [Dio] with the shared interceptors.
@@ -20,14 +21,16 @@ import 'unauthorized_handler.dart';
 /// Interceptor order matters:
 ///  1. cookie jar  — must see the request before anything short-circuits it
 ///  2. auth        — attaches Basic credentials
-///  3. errors      — maps `401` into the session-expired callback
-///  4. log         — last, so it records the headers auth just added
+///  3. offline     — answers cached GETs offline and blocks writes offline
+///  4. errors      — maps `401` into the session-expired callback
+///  5. log         — last, so it records the headers auth just added
 Dio buildDio({
   required CookieJar? cookieJar,
   required CredentialStore credentials,
   required UnauthorizedHandler onUnauthorized,
   String? baseUrl,
   ResponseCache? responseCache,
+  NetworkStatus? networkStatus,
 }) {
   final dio = Dio(
     BaseOptions(
@@ -43,8 +46,10 @@ Dio buildDio({
   }
 
   dio.interceptors.add(AuthInterceptor(credentials));
-  if (responseCache != null) {
-    dio.interceptors.add(OfflineCacheInterceptor(responseCache));
+  if (responseCache != null || networkStatus != null) {
+    dio.interceptors.add(
+      OfflineCacheInterceptor(responseCache, networkStatus: networkStatus),
+    );
   }
   dio.interceptors.add(ErrorInterceptor(onUnauthorized));
 

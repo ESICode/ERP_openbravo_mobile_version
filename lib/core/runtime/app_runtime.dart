@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../lifecycle/session_reset.dart';
 import '../network/credential_store.dart';
+import '../network/network_status.dart';
 import '../storage/app_database.dart';
 import '../storage/key_value_store.dart';
 import '../storage/secure_store.dart';
@@ -21,6 +22,7 @@ class AppRuntime {
     required this.secureStore,
     required this.sessionReset,
     required this.database,
+    required this.networkStatus,
     this.cookieJar,
   });
 
@@ -32,6 +34,9 @@ class AppRuntime {
 
   /// Local SQLite cache. Never required for the app to start.
   final AppDatabase database;
+
+  /// Connectivity gate shared by every HTTP client.
+  final NetworkStatus networkStatus;
 
   /// Null on web, where the browser owns cookies.
   final CookieJar? cookieJar;
