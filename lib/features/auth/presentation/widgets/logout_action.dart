@@ -9,27 +9,65 @@ import '../state/auth_controller.dart';
 /// Shared confirmation flow for the account menu and the profile page, so there
 /// is exactly one place that signs a user out.
 Future<void> confirmAndLogout(BuildContext context, WidgetRef ref) async {
-  final confirmed = await showDialog<bool>(
+  final result = await showDialog<({bool confirmed, bool deleteLocalData})>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
+    builder: (_) => const _SignOutDialog(),
+  );
+
+  if (result != null && result.confirmed) {
+    await ref
+        .read(authControllerProvider.notifier)
+        .logout(deleteLocalData: result.deleteLocalData);
+    ref.read(notificationsControllerProvider.notifier).clear();
+  }
+}
+
+class _SignOutDialog extends StatefulWidget {
+  const _SignOutDialog();
+
+  @override
+  State<_SignOutDialog> createState() => _SignOutDialogState();
+}
+
+class _SignOutDialogState extends State<_SignOutDialog> {
+  bool _deleteLocalData = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
       title: const Text(AppStrings.signOutTitle),
-      content: const Text(AppStrings.signOutMessage),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(AppStrings.signOutMessage),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            value: _deleteLocalData,
+            onChanged: (value) =>
+                setState(() => _deleteLocalData = value ?? false),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text(AppStrings.signOutDeleteLocalData),
+            subtitle: const Text(AppStrings.signOutDeleteLocalDataHint),
+          ),
+        ],
+      ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop((confirmed: false, deleteLocalData: _deleteLocalData)),
           child: const Text(AppStrings.cancel),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop((confirmed: true, deleteLocalData: _deleteLocalData)),
           child: const Text(AppStrings.signOut),
         ),
       ],
-    ),
-  );
-
-  if (confirmed ?? false) {
-    await ref.read(authControllerProvider.notifier).logout();
-    ref.read(notificationsControllerProvider.notifier).clear();
+    );
   }
 }
 

@@ -23,9 +23,21 @@ class AuthController extends AsyncNotifier<AuthSession?> {
   @override
   Future<AuthSession?> build() async {
     final repository = ref.read(authRepositoryProvider);
-    return RestoreSession(
+    final session = await RestoreSession(
       repository,
     )().timeout(_restoreTimeout, onTimeout: () => null);
+    await _bindAccount(session?.userId);
+    return session;
+  }
+
+  /// Points the encrypted SQLite layer at the signed-in account's own file.
+  Future<void> _bindAccount(String? userId) async {
+    try {
+      await ref.read(appDatabaseProvider).switchAccount(userId);
+    } on Object catch (error, stackTrace) {
+      // Storage wiring must never block sign-in or sign-out.
+      AppLog.of('auth').warning('account database switch failed', error, stackTrace);
+    }
   }
 
   Future<bool> login({
@@ -39,6 +51,7 @@ class AuthController extends AsyncNotifier<AuthSession?> {
         username: username,
         password: password,
       );
+      await _bindAccount(session.userId);
       state = AsyncData(session);
       return true;
     } on Failure catch (error, stackTrace) {
@@ -77,15 +90,17 @@ class AuthController extends AsyncNotifier<AuthSession?> {
     if (state.value == null) return;
     await ref.read(sessionResetProvider).run();
     await Logout(ref.read(authRepositoryProvider))(notifyServer: false);
+    await _bindAccount(null);
     if (!ref.mounted) return;
     state = const AsyncData(null);
   }
 
-  Future<void> logout() async {
+  Future<void> logout({bool deleteLocalData = false}) async {
     // Ask the middleware to revoke the token before SessionReset removes the
     // credentials that authenticate the call.
     await Logout(ref.read(authRepositoryProvider))();
-    await ref.read(sessionResetProvider).run();
+    await ref.read(sessionResetProvider).run(deleteLocalData: deleteLocalData);
+    await _bindAccount(null);
     if (!ref.mounted) return;
     state = const AsyncData(null);
   }

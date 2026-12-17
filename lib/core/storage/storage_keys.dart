@@ -16,8 +16,14 @@ abstract final class StorageKeys {
   /// JWT issued by the middleware login, kept with the credentials.
   static const String secureToken = 'api.token';
 
-  /// SQLCipher passphrase for the local database. Never cleared by logout.
+  /// SQLCipher passphrase for the shared/legacy database. Never cleared by
+  /// logout.
   static const String databaseKey = 'db.encryptionKey';
+
+  /// SQLCipher passphrase for one account's database, keyed by the hashed
+  /// account id so the filename never contains the raw user id.
+  static String accountDatabaseKey(String accountHash) =>
+      'db.encryptionKey.$accountHash';
 
   /// Newest-first list of files saved through the app, JSON-encoded.
   static const String downloadHistory = 'downloads.history';

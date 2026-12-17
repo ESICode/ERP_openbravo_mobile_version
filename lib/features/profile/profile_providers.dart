@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/providers.dart';
 import '../../core/error/failure.dart';
 import '../../core/network/api_client.dart';
 import '../../core/runtime/app_runtime.dart';
@@ -22,6 +23,7 @@ final profileApiDioProvider = Provider<Dio>((ref) {
   return buildDio(
     cookieJar: runtime.cookieJar,
     credentials: runtime.credentials,
+    responseCache: ref.watch(responseCacheProvider),
     onUnauthorized: () =>
         ref.read(authControllerProvider.notifier).sessionExpired(),
   );

@@ -23,6 +23,7 @@ final activityApiDioProvider = Provider<Dio>((ref) {
   return buildDio(
     cookieJar: runtime.cookieJar,
     credentials: runtime.credentials,
+    responseCache: ref.watch(responseCacheProvider),
     onUnauthorized: () =>
         ref.read(authControllerProvider.notifier).sessionExpired(),
   );

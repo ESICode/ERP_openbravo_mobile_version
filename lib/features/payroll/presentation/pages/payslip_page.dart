@@ -8,7 +8,6 @@ import '../../../../app/theme/app_palette.dart';
 import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/widgets/app_page_header.dart';
 import '../../../../core/widgets/month_year_picker.dart';
-import '../../data/payslip_fixtures.dart';
 import '../../domain/entities/payslip.dart';
 import '../../payroll_providers.dart';
 import '../widgets/payslip_widgets.dart';
@@ -17,8 +16,8 @@ import '../widgets/payslip_widgets.dart';
 ///
 /// The page opens behind a password gate: the user must re-enter the password
 /// saved at login before the history and its detail pages are visible. There is
-/// no payroll endpoint yet, so the list reads the fixtures. The two month-year
-/// fields form an inclusive period filter.
+/// no payroll endpoint yet, so the list reads the signed-in account's encrypted
+/// SQLite database. The two month-year fields form an inclusive period filter.
 class PayslipPage extends ConsumerStatefulWidget {
   const PayslipPage({super.key});
 
@@ -27,8 +26,8 @@ class PayslipPage extends ConsumerStatefulWidget {
 }
 
 class _PayslipPageState extends ConsumerState<PayslipPage> {
-  late DateTime _start;
-  late DateTime _end;
+  DateTime? _start;
+  DateTime? _end;
 
   final _password = TextEditingController();
   bool _unlocked = false;
@@ -37,41 +36,44 @@ class _PayslipPageState extends ConsumerState<PayslipPage> {
   String? _passwordError;
 
   @override
-  void initState() {
-    super.initState();
-    final latest = PayslipFixtures.payslips.isEmpty
-        ? DateTime.now()
-        : PayslipFixtures.payslips.first.issuedAt;
-    _start = DateTime(latest.year, latest.month);
-    _end = _start;
-  }
-
-  @override
   void dispose() {
     _password.dispose();
     super.dispose();
   }
 
-  List<Payslip> get _filtered {
-    final start = DateTime(_start.year, _start.month);
-    final end = DateTime(_end.year, _end.month);
+  /// The month range, defaulting to the newest stored payslip's month.
+  ({DateTime start, DateTime end}) _range(List<Payslip> payslips) {
+    final fallback = payslips.isEmpty
+        ? DateTime.now()
+        : payslips.first.issuedAt;
+    final start = _start ?? DateTime(fallback.year, fallback.month);
+    final end = _end ?? start;
     final from = start.isAfter(end) ? end : start;
     final to = start.isAfter(end) ? start : end;
-    final endExclusive = DateTime(to.year, to.month + 1);
+    return (start: from, end: to);
+  }
 
-    return PayslipFixtures.payslips
+  List<Payslip> _filtered(List<Payslip> payslips) {
+    final range = _range(payslips);
+    final endExclusive = DateTime(range.end.year, range.end.month + 1);
+
+    return payslips
         .where(
           (payslip) =>
-              !payslip.issuedAt.isBefore(from) &&
+              !payslip.issuedAt.isBefore(range.start) &&
               payslip.issuedAt.isBefore(endExclusive),
         )
         .toList(growable: false);
   }
 
-  Future<void> _pickMonth({required bool isStart}) async {
+  Future<void> _pickMonth({
+    required bool isStart,
+    required List<Payslip> payslips,
+  }) async {
+    final range = _range(payslips);
     final picked = await showMonthYearPicker(
       context: context,
-      initial: isStart ? _start : _end,
+      initial: isStart ? range.start : range.end,
     );
     if (!mounted || picked == null) return;
     setState(() {
@@ -322,48 +324,67 @@ class _PayslipPageState extends ConsumerState<PayslipPage> {
   }
 
   Widget _history(BuildContext context) {
-    final payslips = _filtered;
+    final payslipsAsync = ref.watch(payslipsProvider);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-      children: [
-        PayslipFilterBar(
-          start: _start,
-          end: _end,
-          onStartTap: () => _pickMonth(isStart: true),
-          onEndTap: () => _pickMonth(isStart: false),
-        ),
-        const SizedBox(height: 17),
-        const Text(
-          AppStrings.payslipHistoryTitle,
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w700,
-            color: AppPalette.ink,
+    return payslipsAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (_, _) => const Center(
+        child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text(
+            AppStrings.unknown,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: AppPalette.muted),
           ),
         ),
-        const SizedBox(height: 12),
-        if (payslips.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 40),
-            child: Center(
-              child: Text(
-                AppStrings.payslipEmpty,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: AppPalette.muted),
+      ),
+      data: (all) {
+        final payslips = _filtered(all);
+        final range = _range(all);
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+          children: [
+            PayslipFilterBar(
+              start: range.start,
+              end: range.end,
+              onStartTap: () => _pickMonth(isStart: true, payslips: all),
+              onEndTap: () => _pickMonth(isStart: false, payslips: all),
+            ),
+            const SizedBox(height: 17),
+            const Text(
+              AppStrings.payslipHistoryTitle,
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppPalette.ink,
               ),
             ),
-          )
-        else
-          for (var index = 0; index < payslips.length; index++) ...[
-            if (index > 0) const SizedBox(height: 14),
-            PayslipCard(
-              payslip: payslips[index],
-              onTap: () =>
-                  context.push(Routes.payslipDetailPath(payslips[index].id)),
-            ),
+            const SizedBox(height: 12),
+            if (payslips.isEmpty)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Center(
+                  child: Text(
+                    AppStrings.payslipEmpty,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 13, color: AppPalette.muted),
+                  ),
+                ),
+              )
+            else
+              for (var index = 0; index < payslips.length; index++) ...[
+                if (index > 0) const SizedBox(height: 14),
+                PayslipCard(
+                  payslip: payslips[index],
+                  onTap: () => context.push(
+                    Routes.payslipDetailPath(payslips[index].id),
+                  ),
+                ),
+              ],
           ],
-      ],
+        );
+      },
     );
   }
 

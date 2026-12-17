@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../auth/presentation/state/auth_controller.dart';
 import '../medical_claim/domain/entities/medical_claim.dart';
 import '../medical_claim/presentation/state/claim_history_filter.dart';
 import 'data/reimbursement_claim_repository.dart';
@@ -13,11 +14,13 @@ final reimbursementFilterProvider =
     );
 
 final reimbursementClaimRepositoryProvider =
-    Provider<ReimbursementClaimRepository>(
-      (ref) => ReimbursementClaimRepository(
+    Provider<ReimbursementClaimRepository>((ref) {
+      // Rebuild when the account changes so each account reads its own database.
+      ref.watch(currentSessionProvider.select((session) => session?.userId));
+      return ReimbursementClaimRepository(
         database: ref.watch(appDatabaseProvider),
-      ),
-    );
+      );
+    });
 
 /// Encrypted local reimbursement claims, newest first.
 final reimbursementClaimsProvider =

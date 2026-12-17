@@ -77,4 +77,48 @@ void main() {
     expect(await keyValueStore.getString(StorageKeys.sessionUsername), isNull);
     expect(await repository.all(), hasLength(1));
   });
+
+  test(
+    'logout with deleteLocalData removes the account key and closes the db',
+    () async {
+      sqfliteFfiInit();
+      final opened = <String, Database>{};
+      Future<Database> open(String? accountId) async {
+        final key = accountId ?? 'none';
+        final db = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath);
+        await AppDatabase.createSchema(db);
+        opened[key] = db;
+        return db;
+      }
+
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+      final keyValueStore = KeyValueStore();
+
+      const accountId = 'user-1001';
+      final hash = AppDatabase.accountHash(accountId);
+      final accountKeyName = StorageKeys.accountDatabaseKey(hash);
+      final secureStore = _FakeSecureStore()
+        ..values[accountKeyName] = 'account-key'
+        ..values[StorageKeys.secureUsername] = 'syelly';
+
+      final appDatabase = AppDatabase(
+        accountOpener: open,
+        secureStore: secureStore,
+      );
+      await appDatabase.switchAccount(accountId);
+      final db = await appDatabase.database;
+      expect(secureStore.values[accountKeyName], 'account-key');
+
+      final reset = SessionReset(
+        secureStore: secureStore,
+        keyValueStore: keyValueStore,
+        database: appDatabase,
+      );
+      await reset.run(deleteLocalData: true);
+
+      expect(secureStore.values.containsKey(accountKeyName), isFalse);
+      expect(db.isOpen, isFalse);
+    },
+  );
 }

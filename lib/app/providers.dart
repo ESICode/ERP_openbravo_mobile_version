@@ -9,6 +9,7 @@ import '../core/runtime/app_runtime.dart';
 import '../core/services/download_history.dart';
 import '../core/storage/app_database.dart';
 import '../core/storage/key_value_store.dart';
+import '../core/storage/response_cache.dart';
 import '../core/storage/secure_store.dart';
 
 /// App-wide accessors for the infrastructure built in `bootstrap.dart`.
@@ -30,9 +31,15 @@ final secureStoreProvider = Provider<SecureStore>(
   (ref) => ref.watch(appRuntimeProvider).secureStore,
 );
 
-/// Encrypted on-device database shared by the cache and local-claim features.
+/// Encrypted on-device database for the signed-in account: local claims,
+/// opportunities, payslips and the offline response cache.
 final appDatabaseProvider = Provider<AppDatabase>(
   (ref) => ref.watch(appRuntimeProvider).database,
+);
+
+/// Encrypted per-account cache of GET responses for offline display.
+final responseCacheProvider = Provider<ResponseCache>(
+  (ref) => ResponseCache(ref.watch(appDatabaseProvider)),
 );
 
 final sessionResetProvider = Provider<SessionReset>(

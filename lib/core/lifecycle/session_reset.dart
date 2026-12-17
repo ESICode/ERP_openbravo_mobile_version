@@ -32,10 +32,11 @@ class SessionReset {
   /// Null on web, where the browser owns cookies.
   final CookieJar? cookieJar;
 
-  Future<void> run() async {
+  Future<void> run({bool deleteLocalData = false}) async {
     await cookieJar?.deleteAll();
     // Delete the credentials one by one: the database passphrase must survive
-    // logout so locally-owned rows remain readable.
+    // logout so locally-owned rows remain readable, unless the user explicitly
+    // asked to erase this account's local data.
     await secureStore.delete(StorageKeys.secureUsername);
     await secureStore.delete(StorageKeys.securePassword);
     await secureStore.delete(StorageKeys.secureToken);
@@ -44,6 +45,11 @@ class SessionReset {
     // missing SQLite plugin must not block sign-out either.
     try {
       await database.clearAll().timeout(const Duration(seconds: 5));
+      if (deleteLocalData) {
+        await database.deleteCurrentAccountData().timeout(
+          const Duration(seconds: 5),
+        );
+      }
     } on Object {
       // Cache only.
     }

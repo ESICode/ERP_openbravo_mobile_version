@@ -44,6 +44,10 @@ abstract final class AppStrings {
   static const String signOutMessage =
       'Sesi dan kredensial yang tersimpan di perangkat ini akan dihapus.';
   static const String signOut = 'Keluar';
+  static const String signOutDeleteLocalData =
+      'Hapus data lokal di perangkat ini';
+  static const String signOutDeleteLocalDataHint =
+      'Data yang tersimpan untuk akun ini di perangkat akan dihapus permanen.';
 
   // Account / profile
   static const String myProfile = 'Profil Saya';

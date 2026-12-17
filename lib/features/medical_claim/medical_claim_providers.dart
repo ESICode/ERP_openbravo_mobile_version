@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../auth/presentation/state/auth_controller.dart';
 import 'data/medical_claim_repository.dart';
 import 'domain/entities/medical_claim.dart';
 import 'presentation/state/claim_history_filter.dart';
@@ -16,9 +17,11 @@ final medicalClaimFilterProvider =
       ClaimHistoryFilterController.new,
     );
 
-final medicalClaimRepositoryProvider = Provider<MedicalClaimRepository>(
-  (ref) => MedicalClaimRepository(database: ref.watch(appDatabaseProvider)),
-);
+final medicalClaimRepositoryProvider = Provider<MedicalClaimRepository>((ref) {
+  // Rebuild when the account changes so each account reads its own database.
+  ref.watch(currentSessionProvider.select((session) => session?.userId));
+  return MedicalClaimRepository(database: ref.watch(appDatabaseProvider));
+});
 
 /// Encrypted local medical claims, newest first.
 final medicalClaimsProvider =

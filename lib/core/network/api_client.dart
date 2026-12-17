@@ -4,10 +4,12 @@ import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 
 import '../config/env.dart';
 import '../logging/app_log.dart';
+import '../storage/response_cache.dart';
 import 'credential_store.dart';
 import 'interceptors/auth_interceptor.dart';
 import 'interceptors/error_interceptor.dart';
 import 'interceptors/log_interceptor.dart';
+import 'interceptors/offline_cache_interceptor.dart';
 import 'unauthorized_handler.dart';
 
 /// Builds a [Dio] with the shared interceptors.
@@ -25,6 +27,7 @@ Dio buildDio({
   required CredentialStore credentials,
   required UnauthorizedHandler onUnauthorized,
   String? baseUrl,
+  ResponseCache? responseCache,
 }) {
   final dio = Dio(
     BaseOptions(
@@ -40,6 +43,9 @@ Dio buildDio({
   }
 
   dio.interceptors.add(AuthInterceptor(credentials));
+  if (responseCache != null) {
+    dio.interceptors.add(OfflineCacheInterceptor(responseCache));
+  }
   dio.interceptors.add(ErrorInterceptor(onUnauthorized));
 
   // Requests and responses land at `fine`, failures at `warning`: a release

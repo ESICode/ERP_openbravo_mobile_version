@@ -34,9 +34,9 @@ class PayslipSection {
 
 /// One monthly payslip.
 ///
-/// There is no payroll endpoint yet, so the pages read the fixtures directly.
-/// A server-backed version only needs to replace this object and the fixture
-/// list.
+/// There is no payroll endpoint yet, so the pages read the per-account SQLite
+/// `payslips` table. A server-backed version only needs to replace how rows are
+/// written into that table.
 class Payslip {
   const Payslip({
     required this.id,

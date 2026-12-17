@@ -7,23 +7,35 @@ import 'package:sqflite_sqlcipher/sqflite.dart';
 import 'secure_store.dart';
 import 'storage_keys.dart';
 
-/// App-wide encrypted SQLite database.
+/// Encrypted SQLite storage for the app.
 ///
-/// The file is opened with SQLCipher. The passphrase lives in the platform
-/// keystore ([SecureStore]) and survives logout, so locally-owned rows such as
-/// medical claims remain readable after the next sign-in.
+/// Every signed-in account gets its own SQLCipher file
+/// (`hr_app_secure_<hash>.db`) and its own passphrase in the platform keystore.
+/// Account B therefore cannot open or decrypt account A's rows, and switching
+/// accounts is a matter of closing one file and opening another.
+///
+/// The legacy shared file is kept only as a migration source: on the first
+/// sign-in after upgrading, its user-owned rows are copied into that account's
+/// file and the old file is removed.
 class AppDatabase {
-  AppDatabase({Future<Database> Function()? opener, SecureStore? secureStore})
-    : _opener = opener,
-      _secureStore = secureStore ?? SecureStore();
+  AppDatabase({
+    Future<Database> Function()? opener,
+    Future<Database> Function(String? accountId)? accountOpener,
+    SecureStore? secureStore,
+    String? accountId,
+  }) : _opener = opener,
+       _accountOpener = accountOpener,
+       _secureStore = secureStore ?? SecureStore(),
+       _accountId = _normalizeAccountId(accountId);
 
+  /// Shared/legacy file name. New builds only use it when no account is bound.
   static const String fileName = 'hr_app_secure.db';
 
   /// The pre-encryption file. It only held the disposable assignee cache, so it
   /// is removed once when the encrypted database is first opened.
   static const String legacyFileName = 'hr_app.db';
 
-  static const int _version = 4;
+  static const int _version = 5;
 
   /// The activity assignee directory, cached so the picker keeps working
   /// offline.
@@ -46,30 +58,287 @@ class AppDatabase {
   /// seed marker so deleted fixtures are not recreated on the next launch.
   static const String opportunityMetaTable = 'opportunity_meta';
 
+  /// Small key/value flags owned by the storage layer.
+  static const String appMetaTable = 'app_meta';
+
+  /// GET responses cached for offline display, keyed by request URL.
+  static const String responseCacheTable = 'response_cache';
+
+  /// Salary slips stored locally until a payroll endpoint exists.
+  static const String payslipsTable = 'payslips';
+
   /// Test hook: when set, opens the supplied database instead of the platform
   /// one. `sqflite_common_ffi` uses this for in-memory tests.
   final Future<Database> Function()? _opener;
+
+  /// Test hook for account switching: receives the bound account id so a test
+  /// can return a different in-memory database per account.
+  final Future<Database> Function(String? accountId)? _accountOpener;
 
   final SecureStore _secureStore;
 
   Future<Database>? _opening;
 
+  String? _accountId;
+
+  String? get accountId => _accountId;
+
   Future<Database> get database => _opening ??= _open();
+
+  /// Binds the database to [accountId], closing the previous account's file.
+  ///
+  /// `null` or blank means "no account bound"; production then falls back to
+  /// the shared file only so signed-out code paths never crash.
+  Future<void> switchAccount(String? accountId) async {
+    final next = _normalizeAccountId(accountId);
+    if (next == _accountId) return;
+
+    final pending = _opening;
+    _opening = null;
+    _accountId = next;
+
+    if (pending == null) return;
+    try {
+      final db = await pending;
+      await db.close();
+    } on Object {
+      // A database that failed to open needs no closing.
+    }
+  }
+
+  /// Closes and removes the bound account's encrypted database file and key.
+  ///
+  /// Used only by the explicit "Hapus data lokal" option on logout; the default
+  /// logout keeps the account's encrypted snapshot for the next sign-in.
+  Future<void> deleteCurrentAccountData() async {
+    final accountId = _accountId;
+    final pending = _opening;
+    _opening = null;
+    if (pending != null) {
+      try {
+        final db = await pending;
+        await db.close();
+      } on Object {
+        // Nothing to close.
+      }
+    }
+    if (accountId == null) return;
+
+    try {
+      final base = await getDatabasesPath();
+      await deleteDatabase(p.join(base, fileNameForAccount(accountId)));
+    } on Object {
+      // The file may not exist or the platform may be unavailable in tests.
+    }
+    try {
+      await _secureStore.delete(
+        StorageKeys.accountDatabaseKey(accountHash(accountId)),
+      );
+    } on Object {
+      // Best effort.
+    }
+  }
+
+  /// Closes the currently bound database, if any.
+  Future<void> close() async {
+    final pending = _opening;
+    _opening = null;
+    if (pending == null) return;
+    try {
+      final db = await pending;
+      await db.close();
+    } on Object {
+      // Nothing to close.
+    }
+  }
 
   Future<Database> _open() async {
     final opener = _opener;
     if (opener != null) return opener();
 
+    final accountOpener = _accountOpener;
+    if (accountOpener != null) return accountOpener(_accountId);
+
     final base = await getDatabasesPath();
     await _deleteLegacyDatabase(base);
 
-    return openDatabase(
-      p.join(base, fileName),
-      password: await _databaseKey(),
+    final accountId = _accountId;
+    if (accountId == null) {
+      return openDatabase(
+        p.join(base, fileName),
+        password: await _databaseKey(StorageKeys.databaseKey),
+        version: _version,
+        onCreate: (db, _) => createSchema(db),
+        onUpgrade: _upgradeSchema,
+      );
+    }
+
+    final path = p.join(base, fileNameForAccount(accountId));
+    final keyName = StorageKeys.accountDatabaseKey(accountHash(accountId));
+    final key = await _databaseKey(keyName);
+    var db = await openDatabase(
+      path,
+      password: key,
       version: _version,
       onCreate: (db, _) => createSchema(db),
       onUpgrade: _upgradeSchema,
     );
+
+    db = await _verifyAccount(db, path, key, accountId);
+    await _importLegacyIfNeeded(db, base, accountId);
+    return db;
+  }
+
+  /// Ensures the file really belongs to [accountId]. A mismatch (for example a
+  /// copied or renamed file) is discarded instead of leaking another account's
+  /// rows.
+  Future<Database> _verifyAccount(
+    Database db,
+    String path,
+    String key,
+    String accountId,
+  ) async {
+    final rows = await db.query(
+      appMetaTable,
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: ['account_id'],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      await db.insert(appMetaTable, {
+        'key': 'account_id',
+        'value': accountId,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      return db;
+    }
+    if (rows.first['value'] == accountId) return db;
+
+    await db.close();
+    await deleteDatabase(path);
+    final fresh = await openDatabase(
+      path,
+      password: key,
+      version: _version,
+      onCreate: (db, _) => createSchema(db),
+      onUpgrade: _upgradeSchema,
+    );
+    await fresh.insert(appMetaTable, {
+      'key': 'account_id',
+      'value': accountId,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    return fresh;
+  }
+
+  /// Copies user-owned rows from the legacy shared database into the first
+  /// account database that opens after the upgrade, then removes the old file.
+  Future<void> _importLegacyIfNeeded(
+    Database db,
+    String base,
+    String accountId,
+  ) async {
+    try {
+      final marker = await db.query(
+        appMetaTable,
+        columns: ['value'],
+        where: 'key = ?',
+        whereArgs: ['legacy_imported'],
+        limit: 1,
+      );
+      if (marker.isNotEmpty) return;
+
+      final legacyPath = p.join(base, fileName);
+      final accountPath = p.join(base, fileNameForAccount(accountId));
+      if (legacyPath != accountPath && await databaseExists(legacyPath)) {
+        final legacyKey = await _secureStore.read(StorageKeys.databaseKey);
+        if (legacyKey != null && legacyKey.isNotEmpty) {
+          Database? legacy;
+          try {
+            legacy = await openDatabase(
+              legacyPath,
+              password: legacyKey,
+              readOnly: true,
+            );
+            await _copyLegacyTables(legacy, db);
+            await legacy.close();
+            legacy = null;
+            await deleteDatabase(legacyPath);
+            await _secureStore.delete(StorageKeys.databaseKey);
+          } on Object {
+            // Keep the legacy file when copying failed; the next launch retries.
+            return;
+          } finally {
+            if (legacy != null) {
+              try {
+                await legacy.close();
+              } on Object {
+                // Best effort.
+              }
+            }
+          }
+        }
+      }
+
+      await db.insert(appMetaTable, {
+        'key': 'legacy_imported',
+        'value': '1',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    } on Object {
+      // Migration is best effort; never block opening the account database.
+    }
+  }
+
+  static const List<String> _legacyUserTables = [
+    assigneesTable,
+    medicalClaimsTable,
+    reimbursementClaimsTable,
+    opportunitiesTable,
+    opportunityTasksTable,
+    opportunityPartnersTable,
+    opportunityContactsTable,
+    opportunityMetaTable,
+  ];
+
+  Future<void> _copyLegacyTables(Database from, Database to) async {
+    final existing = await from.rawQuery(
+      "SELECT name FROM sqlite_master WHERE type = 'table'",
+    );
+    final names = {
+      for (final row in existing)
+        if (row['name'] is String) row['name'] as String,
+    };
+
+    for (final table in _legacyUserTables) {
+      if (!names.contains(table)) continue;
+      final rows = await from.query(table);
+      if (rows.isEmpty) continue;
+      final batch = to.batch();
+      for (final row in rows) {
+        batch.insert(table, row, conflictAlgorithm: ConflictAlgorithm.ignore);
+      }
+      await batch.commit(noResult: true);
+    }
+  }
+
+  /// Deterministic, filename-safe 16-hex-char hash of the account id.
+  static String accountHash(String accountId) {
+    final normalized = accountId.trim();
+    var h1 = 0x811c9dc5;
+    var h2 = 0x01000193;
+    for (final unit in normalized.codeUnits) {
+      h1 = ((h1 ^ unit) * 0x01000193) & 0xFFFFFFFF;
+      h2 = ((h2 + unit) * 0x85EBCA6B) & 0xFFFFFFFF;
+    }
+    String hex(int value) => value.toRadixString(16).padLeft(8, '0');
+    return '${hex(h1)}${hex(h2)}';
+  }
+
+  static String fileNameForAccount(String accountId) =>
+      'hr_app_secure_${accountHash(accountId)}.db';
+
+  static String? _normalizeAccountId(String? accountId) {
+    final trimmed = accountId?.trim() ?? '';
+    return trimmed.isEmpty ? null : trimmed;
   }
 
   /// Removes the plaintext database from builds before SQLCipher. Failures are
@@ -82,16 +351,17 @@ class AppDatabase {
     }
   }
 
-  /// Returns the SQLCipher passphrase, creating and persisting one on first use.
-  Future<String> _databaseKey() async {
-    final existing = await _secureStore.read(StorageKeys.databaseKey);
+  /// Returns the SQLCipher passphrase for [keyName], creating and persisting
+  /// one on first use.
+  Future<String> _databaseKey(String keyName) async {
+    final existing = await _secureStore.read(keyName);
     if (existing != null && existing.isNotEmpty) return existing;
 
     final random = Random.secure();
     final key = base64UrlEncode(
       List<int>.generate(32, (_) => random.nextInt(256)),
     );
-    await _secureStore.write(StorageKeys.databaseKey, key);
+    await _secureStore.write(keyName, key);
     return key;
   }
 
@@ -101,6 +371,9 @@ class AppDatabase {
     await _createMedicalClaims(db);
     await _createReimbursementClaims(db);
     await _createOpportunities(db);
+    await _createAppMeta(db);
+    await _createResponseCache(db);
+    await _createPayslips(db);
   }
 
   static Future<void> _upgradeSchema(
@@ -111,6 +384,51 @@ class AppDatabase {
     if (oldVersion < 2) await _createMedicalClaims(db);
     if (oldVersion < 3) await _createReimbursementClaims(db);
     if (oldVersion < 4) await _createOpportunities(db);
+    if (oldVersion < 5) {
+      await _createAppMeta(db);
+      await _createResponseCache(db);
+      await _createPayslips(db);
+    }
+  }
+
+  static Future<void> _createAppMeta(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $appMetaTable (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+  }
+
+  static Future<void> _createResponseCache(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $responseCacheTable (
+        cache_key TEXT PRIMARY KEY,
+        path TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        status_code INTEGER NOT NULL,
+        fetched_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_response_cache_fetched '
+      'ON $responseCacheTable(fetched_at)',
+    );
+  }
+
+  static Future<void> _createPayslips(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $payslipsTable (
+        id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        issued_at INTEGER NOT NULL,
+        stored_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_payslips_issued '
+      'ON $payslipsTable(issued_at DESC)',
+    );
   }
 
   static Future<void> _createAssignees(Database db) async {
@@ -259,9 +577,10 @@ class AppDatabase {
     ''');
   }
 
-  /// Clears cached network data on logout. Medical claims and opportunities
-  /// are user data and are intentionally left in place. Failures are ignored: a
-  /// stale cache is better than blocking sign-out.
+  /// Clears the disposable assignee cache on logout. User-owned rows (medical
+  /// claims, opportunities, payslips) stay in the account's encrypted file, and
+  /// the response cache is already isolated per account. Failures are ignored:
+  /// a stale cache is better than blocking sign-out.
   Future<void> clearAll() async {
     try {
       final db = await database;

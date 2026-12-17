@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hr_app/app/providers.dart';
 import 'package:hr_app/app/theme/app_palette.dart';
 import 'package:hr_app/app/theme/app_theme.dart';
 import 'package:hr_app/core/l10n/app_strings.dart';
+import 'package:hr_app/core/storage/app_database.dart';
 import 'package:hr_app/features/auth/domain/entities/auth_session.dart';
 import 'package:hr_app/features/auth/presentation/state/auth_controller.dart';
 import 'package:hr_app/features/payroll/payroll_providers.dart';
 import 'package:hr_app/features/payroll/presentation/pages/payslip_detail_page.dart';
 import 'package:hr_app/features/payroll/presentation/pages/payslip_page.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _SignedInAuth extends AuthController {
   @override
@@ -19,10 +22,14 @@ class _SignedInAuth extends AuthController {
   );
 }
 
+late Database _db;
+late AppDatabase _appDatabase;
+
 Widget _app(Widget child, {String password = 'rahasia123'}) {
   return ProviderScope(
     overrides: [
       authControllerProvider.overrideWith(_SignedInAuth.new),
+      appDatabaseProvider.overrideWithValue(_appDatabase),
       payslipPasswordVerifierProvider.overrideWithValue(
         (value) async => value == password
             ? PayslipPasswordResult.valid
@@ -38,6 +45,18 @@ Widget _app(Widget child, {String password = 'rahasia123'}) {
 }
 
 void main() {
+  setUpAll(sqfliteFfiInit);
+
+  setUp(() async {
+    _db = await databaseFactoryFfiNoIsolate.openDatabase(
+      inMemoryDatabasePath,
+    );
+    await AppDatabase.createSchema(_db);
+    _appDatabase = AppDatabase(opener: () async => _db);
+  });
+
+  tearDown(() => _db.close());
+
   testWidgets('history is locked until the password is confirmed', (
     tester,
   ) async {

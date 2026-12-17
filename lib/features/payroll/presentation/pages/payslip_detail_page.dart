@@ -9,8 +9,8 @@ import '../../../../core/l10n/app_strings.dart';
 import '../../../../core/services/document_saver.dart';
 import '../../../../core/widgets/app_page_header.dart';
 import '../../../profile/presentation/state/profile_controller.dart';
-import '../../data/payslip_fixtures.dart';
 import '../../domain/entities/payslip.dart';
+import '../../payroll_providers.dart';
 import '../../services/payslip_document_service.dart';
 
 /// Width of the base label column used by total rows, clamped between these
@@ -185,7 +185,7 @@ class PayslipDetailPage extends ConsumerStatefulWidget {
 class _PayslipDetailPageState extends ConsumerState<PayslipDetailPage> {
   bool _downloading = false;
 
-  Payslip? get _payslip => PayslipFixtures.findById(widget.id);
+  Payslip? get _payslip => ref.read(payslipDetailProvider(widget.id)).value;
 
   /// `Nama lengkap` from Informasi pribadi, with the slip's own name only as a
   /// last resort when the profile is blank.
@@ -235,8 +235,14 @@ class _PayslipDetailPageState extends ConsumerState<PayslipDetailPage> {
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
-    final payslip = _payslip;
+    final payslipAsync = ref.watch(payslipDetailProvider(widget.id));
     final profileName = ref.watch(profileFullNameProvider);
+    const notFound = Center(
+      child: Text(
+        AppStrings.payslipNotFound,
+        style: TextStyle(fontSize: 13, color: AppPalette.muted),
+      ),
+    );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -258,30 +264,30 @@ class _PayslipDetailPageState extends ConsumerState<PayslipDetailPage> {
               onBack: () => _back(context),
             ),
             Expanded(
-              child: payslip == null
-                  ? const Center(
-                      child: Text(
-                        AppStrings.payslipNotFound,
-                        style: TextStyle(fontSize: 13, color: AppPalette.muted),
+              child: payslipAsync.when(
+                loading: () =>
+                    const Center(child: CircularProgressIndicator()),
+                error: (_, _) => notFound,
+                data: (payslip) => payslip == null
+                    ? notFound
+                    : SafeArea(
+                        top: false,
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
+                          children: [
+                            _PayslipCard(
+                              payslip: payslip,
+                              employeeName: _employeeName(payslip, profileName),
+                            ),
+                            const SizedBox(height: 21),
+                            _DownloadButton(
+                              isDownloading: _downloading,
+                              onPressed: _download,
+                            ),
+                          ],
+                        ),
                       ),
-                    )
-                  : SafeArea(
-                      top: false,
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(24, 24, 24, 28),
-                        children: [
-                          _PayslipCard(
-                            payslip: payslip,
-                            employeeName: _employeeName(payslip, profileName),
-                          ),
-                          const SizedBox(height: 21),
-                          _DownloadButton(
-                            isDownloading: _downloading,
-                            onPressed: _download,
-                          ),
-                        ],
-                      ),
-                    ),
+              ),
             ),
           ],
         ),
