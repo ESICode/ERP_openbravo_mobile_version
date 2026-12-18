@@ -160,15 +160,38 @@ void main() {
             routes: [
               GoRoute(
                 path: Routes.overtimeCreateSegment,
-                builder: (context, _) => Scaffold(
-                  body: Center(
-                    child: TextButton(
-                      onPressed: () =>
-                          context.pop((month: previous, message: '')),
-                      child: const Text('finish-create'),
+                builder: (context, _) {
+                  final created = OvertimeRequest(
+                    id: 'overtime-new',
+                    status: OvertimeStatus.pending,
+                    date: DateTime(now.year, now.month, 26),
+                    title: 'Lembur baru',
+                    duration: const Duration(hours: 2),
+                    breakDuration: Duration.zero,
+                    afterWorkDuration: const Duration(hours: 2),
+                    afterBreakDuration: Duration.zero,
+                    beforeWorkDuration: Duration.zero,
+                    beforeBreakDuration: Duration.zero,
+                    reason: 'Pekerjaan baru.',
+                    submittedAt: DateTime(now.year, now.month, 25),
+                    ownerId: '1',
+                  );
+                  return Scaffold(
+                    body: Center(
+                      child: TextButton(
+                        onPressed: () => context.pop((
+                          request: created,
+                          month: DateTime(
+                            created.date.year,
+                            created.date.month,
+                          ),
+                          message: '',
+                        )),
+                        child: const Text('finish-create'),
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
             ],
           ),
@@ -215,8 +238,9 @@ void main() {
       await tester.tap(find.text('finish-create'));
       await tester.pumpAndSettle();
 
-      // The form returned a previous month, but the list snaps back to today.
-      expect(repository.myRequestLoads, 2);
+      // The form returned the created request, but the list inserts it in
+      // memory without refetching and snaps back to the current month.
+      expect(repository.myRequestLoads, 1);
       expect(repository.lastMonth, current);
       expect(find.text('Lembur baru'), findsOneWidget);
       expect(find.text(AppStrings.formatMonthYearLong(current)), findsWidgets);

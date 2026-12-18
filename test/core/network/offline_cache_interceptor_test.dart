@@ -63,6 +63,38 @@ class _FakeNetworkStatus implements NetworkStatus {
   void dispose() {}
 }
 
+class _RefreshingNetworkStatus implements NetworkStatusRefresher {
+  bool online = true;
+  bool reachableOnRefresh = true;
+  int refreshes = 0;
+
+  @override
+  bool get isOnline => online;
+
+  @override
+  Future<void> start() async {}
+
+  @override
+  Future<void> refresh({bool force = false}) async {
+    refreshes++;
+    await Future<void>.delayed(Duration.zero);
+    online = reachableOnRefresh;
+  }
+
+  @override
+  void markOffline() {
+    online = false;
+  }
+
+  @override
+  void markOnline() {
+    online = true;
+  }
+
+  @override
+  void dispose() {}
+}
+
 ResponseBody _json(Object? body, {int status = 200}) {
   return ResponseBody.fromString(
     jsonEncode(body),
@@ -142,6 +174,33 @@ void main() {
       expect(adapter.calls, 1);
     },
   );
+
+  test('onRequest awaits a status refresh before gating the request', () async {
+    final status = _RefreshingNetworkStatus();
+    final refreshingDio = Dio(BaseOptions(baseUrl: 'http://api.test'))
+      ..httpClientAdapter = adapter
+      ..interceptors.add(OfflineCacheInterceptor(cache, networkStatus: status));
+
+    await refreshingDio.get<Object?>('/api/leave/my');
+    expect(adapter.calls, 1);
+    expect(status.refreshes, 1);
+
+    // The interface/socket state changes only inside the async refresh. If the
+    // interceptor did not await it, the request would reach the adapter.
+    status.reachableOnRefresh = false;
+    final cached = await refreshingDio.get<Object?>('/api/leave/my');
+    expect((cached.data as Map)['status'], 'SUCCESS');
+    expect(adapter.calls, 1);
+    expect(status.refreshes, 2);
+    expect(status.online, isFalse);
+
+    await expectLater(
+      refreshingDio.post<Object?>('/api/leave', data: {'reason': 'x'}),
+      throwsA(isA<DioException>()),
+    );
+    expect(adapter.calls, 1);
+    expect(status.refreshes, 3);
+  });
 
   test('offline GET without cache fails without calling the adapter', () async {
     networkStatus.online = false;

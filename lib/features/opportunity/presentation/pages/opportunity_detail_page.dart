@@ -80,7 +80,6 @@ class OpportunityDetailPage extends ConsumerWidget {
     );
     if (!context.mounted || saved != true) return;
 
-    ref.invalidate(opportunityTasksProvider(id));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -99,10 +98,6 @@ class OpportunityDetailPage extends ConsumerWidget {
     );
     if (!context.mounted || saved != true) return;
 
-    ref.invalidate(opportunityDetailProvider(opportunity.id));
-    ref.invalidate(opportunityHistoryProvider);
-    ref.invalidate(opportunityPartnersProvider);
-    ref.invalidate(opportunityContactsProvider);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -136,12 +131,12 @@ class OpportunityDetailPage extends ConsumerWidget {
 
     try {
       await ref
-          .read(opportunityRepositoryProvider)
+          .read(opportunityHistoryProvider.notifier)
           .deleteOpportunity(opportunity.id);
+      ref
+          .read(opportunityTasksProvider(opportunity.id).notifier)
+          .clearForDeletedOpportunity();
       if (!context.mounted) return;
-      ref.invalidate(opportunityHistoryProvider);
-      ref.invalidate(opportunityDetailProvider(opportunity.id));
-      ref.invalidate(opportunityTasksProvider(opportunity.id));
       final messenger = ScaffoldMessenger.of(context);
       _back(context);
       messenger

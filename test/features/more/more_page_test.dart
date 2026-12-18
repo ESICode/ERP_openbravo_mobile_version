@@ -188,4 +188,42 @@ void main() {
 
     expect(find.text('reimbursement page'), findsOneWidget);
   });
+
+  testWidgets('Procurement modules open their local pages', (tester) async {
+    _usePhone(tester);
+    final router = GoRouter(
+      initialLocation: Routes.more,
+      routes: [
+        GoRoute(path: Routes.more, builder: (_, _) => const MorePage()),
+        GoRoute(
+          path: Routes.purchaseRequest,
+          builder: (_, _) =>
+              const Scaffold(body: Text('purchase request page')),
+        ),
+        GoRoute(
+          path: Routes.purchaseOrder,
+          builder: (_, _) => const Scaffold(body: Text('purchase order page')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+
+    await tester.pumpWidget(_routedApp(router));
+    await tester.pumpAndSettle();
+
+    final purchaseRequest = find.text(AppStrings.morePurchaseRequest).first;
+    await tester.ensureVisible(purchaseRequest);
+    await tester.tap(purchaseRequest);
+    await tester.pumpAndSettle();
+    expect(find.text('purchase request page'), findsOneWidget);
+
+    router.go(Routes.more);
+    await tester.pumpAndSettle();
+
+    final purchaseOrder = find.text(AppStrings.morePurchaseOrder);
+    await tester.ensureVisible(purchaseOrder);
+    await tester.tap(purchaseOrder);
+    await tester.pumpAndSettle();
+    expect(find.text('purchase order page'), findsOneWidget);
+  });
 }

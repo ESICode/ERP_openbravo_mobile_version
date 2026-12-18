@@ -141,8 +141,46 @@ class OvertimeRequestsController extends AsyncNotifier<List<OvertimeRequest>> {
       state = const AsyncData([]);
       return;
     }
-    state = const AsyncLoading();
+    // Keep the current rows visible while the new filter loads.
+    if (!state.hasValue) state = const AsyncLoading();
     state = await AsyncValue.guard(() => _fetch(query, me));
+  }
+
+  /// Adds a freshly created request to the visible list without a reload.
+  Future<void> addCreated(
+    OvertimeRequest request, {
+    required DateTime month,
+  }) async {
+    final normalized = DateTime(month.year, month.month);
+    final sameView =
+        _query.month.year == normalized.year &&
+        _query.month.month == normalized.month &&
+        _query.status == null &&
+        state.hasValue;
+    if (sameView) {
+      final current = state.requireValue;
+      state = AsyncData([
+        request,
+        for (final row in current)
+          if (row.id != request.id) row,
+      ]);
+      return;
+    }
+
+    final query = OvertimeQuery(month: normalized);
+    _query = query;
+    final me = ref.read(currentSessionProvider)?.userId.trim() ?? '';
+    if (me.isEmpty) {
+      state = AsyncData([request]);
+      return;
+    }
+    final next = await AsyncValue.guard(() => _fetch(query, me));
+    final rows = next.hasValue ? next.requireValue : const <OvertimeRequest>[];
+    state = AsyncData([
+      request,
+      for (final row in rows)
+        if (row.id != request.id) row,
+    ]);
   }
 
   /// Reloads with the current filters without clearing the visible list.

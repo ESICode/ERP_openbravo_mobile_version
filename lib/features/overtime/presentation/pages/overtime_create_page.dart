@@ -230,12 +230,11 @@ class _OvertimeCreatePageState extends ConsumerState<OvertimeCreatePage> {
         attachmentNames: attachmentNames,
       );
       if (!mounted) return;
-      ref.invalidate(overtimeRequestsProvider);
-
-      // Back to the list with the month and the middleware's own message.
+      // Back to the list with the created request, its month and the
+      // middleware's own message.
       final request = result.request;
       final month = DateTime(request.date.year, request.date.month);
-      final value = (month: month, message: result.message);
+      final value = (request: request, month: month, message: result.message);
       if (context.canPop()) {
         context.pop(value);
       } else {

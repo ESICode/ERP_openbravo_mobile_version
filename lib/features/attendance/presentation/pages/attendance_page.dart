@@ -48,25 +48,21 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
   }
 
   Future<void> _openCreate() async {
-    final result = await context.push<({DateTime month, String message})>(
-      Routes.attendanceCreate,
-    );
+    final result = await context
+        .push<({AttendanceRecord record, DateTime month, String message})>(
+          Routes.attendanceCreate,
+        );
     if (!mounted || result == null) return;
 
-    // The new request is pending and belongs to the current month, so clear the
-    // status filter and return the history to today. Otherwise a previous
-    // month or a "Disetujui" filter would hide the row the user just created.
-    final now = DateTime.now();
+    // Swap to the created record's month in memory; clearing the status filter
+    // keeps a pending row visible and avoids a full reload/spinner.
     setState(() {
       _status = AttendanceStatusFilter.all;
-      _month = DateTime(now.year, now.month);
+      _month = result.month;
     });
     await ref
         .read(attendanceListProvider.notifier)
-        .setQuery(
-          AttendanceQuery(month: _month, status: _status.status),
-          force: true,
-        );
+        .addCreated(result.record, month: result.month);
     if (!mounted) return;
     if (result.message.trim().isNotEmpty) {
       ScaffoldMessenger.of(context)
@@ -176,6 +172,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
 
   List<Widget> _buildList(AsyncValue<List<AttendanceRecord>> records) {
     return records.when(
+      skipLoadingOnReload: true,
       loading: () => const [
         Padding(
           padding: EdgeInsets.symmetric(vertical: 36),

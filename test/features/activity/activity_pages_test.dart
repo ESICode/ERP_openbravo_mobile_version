@@ -153,8 +153,10 @@ void main() {
               builder: (context, _) => Scaffold(
                 body: Center(
                   child: TextButton(
-                    onPressed: () =>
-                        context.pop(AppStrings.activityCreateSuccess),
+                    onPressed: () => context.pop((
+                      activity: rows.last,
+                      message: AppStrings.activityCreateSuccess,
+                    )),
                     child: const Text('finish-create'),
                   ),
                 ),

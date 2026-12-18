@@ -9,14 +9,21 @@ import 'package:hr_app/core/error/failure.dart';
 import 'package:hr_app/core/l10n/app_strings.dart';
 import 'package:hr_app/features/leave/data/leave_fixtures.dart';
 import 'package:hr_app/features/leave/domain/entities/leave_delegate.dart';
+import 'package:hr_app/features/leave/domain/entities/leave_request.dart';
 import 'package:hr_app/features/leave/leave_providers.dart';
 import 'package:hr_app/features/leave/presentation/pages/leave_create_page.dart';
 
 import 'fake_leave_repository.dart';
 
+typedef _CreateResult = ({
+  LeaveRequest request,
+  DateTime month,
+  String message,
+});
+
 Widget _app(
   FakeLeaveRepository repository, {
-  ValueChanged<({DateTime month, String message})?>? onCreated,
+  ValueChanged<_CreateResult?>? onCreated,
 }) {
   final router = GoRouter(
     initialLocation: Routes.leaveRequest,
@@ -28,10 +35,9 @@ Widget _app(
             child: Builder(
               builder: (context) => TextButton(
                 onPressed: () async {
-                  final result = await context
-                      .push<({DateTime month, String message})>(
-                        Routes.leaveCreate,
-                      );
+                  final result = await context.push<_CreateResult>(
+                    Routes.leaveCreate,
+                  );
                   onCreated?.call(result);
                 },
                 child: const Text('open-create'),
@@ -62,7 +68,7 @@ Widget _app(
 Future<void> _openForm(
   WidgetTester tester,
   FakeLeaveRepository repository, {
-  ValueChanged<({DateTime month, String message})?>? onCreated,
+  ValueChanged<_CreateResult?>? onCreated,
 }) async {
   tester.view.physicalSize = const Size(414 * 3, 1400 * 3);
   tester.view.devicePixelRatio = 3;
@@ -145,7 +151,7 @@ void main() {
     final repository = FakeLeaveRepository(
       delegatesValue: const [LeaveDelegate(id: 'D1', name: 'Budi Santoso')],
     );
-    ({DateTime month, String message})? returned;
+    _CreateResult? returned;
 
     await _openForm(
       tester,
@@ -155,10 +161,12 @@ void main() {
     await _fillForm(tester);
     await _submit(tester);
 
-    // The list uses this month to force a refetch even when the filter did
-    // not change, so the row the user just created is visible immediately.
+    // The list inserts the returned request in memory and switches to its
+    // month, so the row the user just created is visible immediately.
     final now = DateTime.now();
     expect(returned?.month, DateTime(now.year, now.month));
+    expect(returned?.request.id, 'leave-new');
+    expect(returned?.request.startDate, DateTime(now.year, now.month, 20));
   });
 
   testWidgets('hands the backend message back to the list', (tester) async {
@@ -166,7 +174,7 @@ void main() {
       delegatesValue: const [LeaveDelegate(id: 'D1', name: 'Budi Santoso')],
       createMessage: 'Pengajuan cuti berhasil dikirim.',
     );
-    ({DateTime month, String message})? returned;
+    _CreateResult? returned;
 
     await _openForm(
       tester,

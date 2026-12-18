@@ -262,9 +262,11 @@ class _MedicalClaimCreatePageState
           );
       if (!mounted) return;
 
-      // Return the history to today so the new claim is visible even when the
-      // list was filtered to a previous month.
-      ref.read(medicalClaimFilterProvider.notifier).resetToCurrentMonth();
+      // Return the history to the new claim's month with the status filter
+      // cleared so the row is visible even when the list was filtered earlier.
+      ref
+          .read(medicalClaimFilterProvider.notifier)
+          .setMonth(DateTime(claim.submittedAt.year, claim.submittedAt.month));
       _showMessage(AppStrings.medicalClaimSubmitSuccess);
       if (context.canPop()) {
         context.pop(claim);

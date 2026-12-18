@@ -252,9 +252,9 @@ class ActivityTaskTable extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await ref.read(activityRepositoryProvider).completeTask(task.id);
-      ref.invalidate(activityDetailProvider(activityId));
-      ref.invalidate(activityListProvider);
+      await ref
+          .read(activityDetailProvider(activityId).notifier)
+          .completeTask(task);
       if (context.mounted) {
         _showMessage(context, AppStrings.activityTaskCompleteSuccess);
       }
@@ -276,10 +276,8 @@ class ActivityTaskTable extends ConsumerWidget {
 
     try {
       await ref
-          .read(activityRepositoryProvider)
-          .cancelTask(task.id, reason: reason);
-      ref.invalidate(activityDetailProvider(activityId));
-      ref.invalidate(activityListProvider);
+          .read(activityDetailProvider(activityId).notifier)
+          .cancelTask(task, reason: reason);
       if (context.mounted) {
         _showMessage(context, AppStrings.activityTaskCancelSuccess);
       }

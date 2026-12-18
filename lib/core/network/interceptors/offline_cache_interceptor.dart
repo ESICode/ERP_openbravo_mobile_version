@@ -29,8 +29,6 @@ class OfflineCacheInterceptor extends Interceptor {
   /// re-cache it or treat it as proof that the server is reachable.
   static const String servedFromCacheKey = 'offlineCacheHit';
 
-  bool get _isOffline => _networkStatus != null && !_networkStatus.isOnline;
-
   static bool _isGet(RequestOptions options) =>
       options.method.toUpperCase() == 'GET';
 
@@ -97,7 +95,15 @@ class OfflineCacheInterceptor extends Interceptor {
     RequestOptions options,
     RequestInterceptorHandler handler,
   ) async {
-    if (!_isOffline) {
+    final status = _networkStatus;
+    if (status is NetworkStatusRefresher) {
+      // Re-check connectivity/reachability (throttled) before deciding whether
+      // to hit the network, so a silent internet drop serves the cache
+      // immediately instead of waiting for a request timeout.
+      await status.refresh();
+    }
+    final offline = status != null && !status.isOnline;
+    if (!offline) {
       handler.next(options);
       return;
     }

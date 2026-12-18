@@ -92,7 +92,7 @@ class _OpportunityContactCreatePageState
         phone: _phone.text.trim(),
         email: _email.text.trim(),
       );
-      await ref.read(opportunityRepositoryProvider).saveContact(contact);
+      await ref.read(opportunityContactsProvider.notifier).add(contact);
       if (!mounted) return;
       _leave(contact);
     } on Object {

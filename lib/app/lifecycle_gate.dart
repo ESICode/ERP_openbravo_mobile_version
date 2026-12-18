@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/error/errors.dart';
 import '../core/logging/app_log.dart';
+import '../core/network/network_status.dart';
+import '../core/runtime/app_runtime.dart';
 import '../features/auth/presentation/state/auth_controller.dart';
 
 /// Validates the restored session whenever the app returns to the foreground.
@@ -37,7 +39,15 @@ class _LifecycleGateState extends ConsumerState<LifecycleGate> {
   }
 
   void _onResume() {
-    unawaited(_revalidateRestoredSession());
+    unawaited(_refreshNetworkThenSession());
+  }
+
+  Future<void> _refreshNetworkThenSession() async {
+    final status = ref.read(appRuntimeProvider).networkStatus;
+    if (status is NetworkStatusRefresher) {
+      await status.refresh(force: true);
+    }
+    await _revalidateRestoredSession();
   }
 
   Future<void> _revalidateRestoredSession() async {

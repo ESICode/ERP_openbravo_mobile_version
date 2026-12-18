@@ -47,27 +47,21 @@ class _LeaveRequestPageState extends ConsumerState<LeaveRequestPage> {
         .setQuery(LeaveQuery(month: _month, status: _status.status));
   }
 
-  /// Opens the form and, after a successful create, returns the list to the
-  /// current month so the new row is visible.
-  ///
-  /// The request was created through the API, so the list is refetched even
-  /// when the month and status filters did not change.
+  /// Opens the form and, after a successful create, swaps the list to the
+  /// created request's month in memory without reloading or showing a spinner.
   Future<void> _openCreate() async {
-    final result = await context.push<({DateTime month, String message})>(
-      Routes.leaveCreate,
-    );
+    final result = await context
+        .push<({LeaveRequest request, DateTime month, String message})>(
+          Routes.leaveCreate,
+        );
     if (!mounted || result == null) return;
-    final now = DateTime.now();
     setState(() {
       _status = LeaveStatusFilter.all;
-      _month = DateTime(now.year, now.month);
+      _month = result.month;
     });
     await ref
         .read(leaveRequestsProvider.notifier)
-        .setQuery(
-          LeaveQuery(month: _month, status: _status.status),
-          force: true,
-        );
+        .addCreated(result.request, month: result.month);
     if (!mounted) return;
     // The server wrote the sentence; do not invent a local “berhasil”.
     if (result.message.trim().isNotEmpty) {
@@ -161,6 +155,7 @@ class _LeaveRequestPageState extends ConsumerState<LeaveRequestPage> {
 
   List<Widget> _buildList(AsyncValue<List<LeaveRequest>> requests) {
     return requests.when(
+      skipLoadingOnReload: true,
       loading: () => const [
         Padding(
           padding: EdgeInsets.symmetric(vertical: 36),

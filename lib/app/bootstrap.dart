@@ -11,6 +11,7 @@ import '../core/logging/app_log.dart';
 import '../core/network/api_client.dart';
 import '../core/network/credential_store.dart';
 import '../core/network/network_status.dart';
+import '../core/network/reachability_probe.dart';
 import '../core/runtime/app_runtime.dart';
 import '../core/storage/app_database.dart';
 import '../core/storage/key_value_store.dart';
@@ -33,7 +34,12 @@ Future<ProviderContainer> bootstrap() async {
   final secureStore = SecureStore();
   final credentials = CredentialStore();
   final database = AppDatabase(secureStore: secureStore);
-  final networkStatus = ConnectivityNetworkStatus();
+  final networkStatus = ConnectivityNetworkStatus(
+    // Wi-Fi can stay connected without internet or without a route to the
+    // middleware. A short TCP check to the configured host catches that case
+    // without requesting any API resource.
+    probe: () => probeReachableHost(Env.apiBaseUrl),
+  );
 
   final cookieJarFuture = _buildStartupCookieJar();
 

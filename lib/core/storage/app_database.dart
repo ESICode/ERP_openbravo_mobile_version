@@ -35,7 +35,7 @@ class AppDatabase {
   /// is removed once when the encrypted database is first opened.
   static const String legacyFileName = 'hr_app.db';
 
-  static const int _version = 5;
+  static const int _version = 6;
 
   /// The activity assignee directory, cached so the picker keeps working
   /// offline.
@@ -57,6 +57,13 @@ class AppDatabase {
   /// Small key/value flags for the opportunity module, such as the one-time
   /// seed marker so deleted fixtures are not recreated on the next launch.
   static const String opportunityMetaTable = 'opportunity_meta';
+
+  /// Locally-owned procurement master data, purchase requests and orders.
+  static const String purchaseProductsTable = 'purchase_products';
+  static const String purchaseRequestsTable = 'purchase_requests';
+  static const String purchaseRequestItemsTable = 'purchase_request_items';
+  static const String purchaseOrdersTable = 'purchase_orders';
+  static const String purchaseOrderItemsTable = 'purchase_order_items';
 
   /// Small key/value flags owned by the storage layer.
   static const String appMetaTable = 'app_meta';
@@ -371,6 +378,7 @@ class AppDatabase {
     await _createMedicalClaims(db);
     await _createReimbursementClaims(db);
     await _createOpportunities(db);
+    await _createProcurement(db);
     await _createAppMeta(db);
     await _createResponseCache(db);
     await _createPayslips(db);
@@ -389,6 +397,7 @@ class AppDatabase {
       await _createResponseCache(db);
       await _createPayslips(db);
     }
+    if (oldVersion < 6) await _createProcurement(db);
   }
 
   static Future<void> _createAppMeta(Database db) async {
@@ -575,6 +584,86 @@ class AppDatabase {
         value TEXT NOT NULL
       )
     ''');
+  }
+
+  static Future<void> _createProcurement(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $purchaseProductsTable (
+        id TEXT PRIMARY KEY,
+        code TEXT NOT NULL,
+        name TEXT NOT NULL,
+        unit TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $purchaseRequestsTable (
+        id TEXT PRIMARY KEY,
+        number TEXT NOT NULL,
+        title TEXT NOT NULL,
+        requester TEXT NOT NULL DEFAULT '',
+        description TEXT NOT NULL DEFAULT '',
+        needed_date INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_purchase_requests_created '
+      'ON $purchaseRequestsTable(created_at DESC)',
+    );
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $purchaseRequestItemsTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        request_id TEXT NOT NULL,
+        product_id TEXT NOT NULL,
+        product_name TEXT NOT NULL,
+        product_code TEXT NOT NULL DEFAULT '',
+        unit TEXT NOT NULL DEFAULT '',
+        quantity INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_purchase_request_items_request '
+      'ON $purchaseRequestItemsTable(request_id, sort_order)',
+    );
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $purchaseOrdersTable (
+        id TEXT PRIMARY KEY,
+        number TEXT NOT NULL,
+        vendor TEXT NOT NULL,
+        order_date INTEGER NOT NULL,
+        delivery_date INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_purchase_orders_order_date '
+      'ON $purchaseOrdersTable(order_date DESC)',
+    );
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $purchaseOrderItemsTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id TEXT NOT NULL,
+        line_number INTEGER NOT NULL,
+        product_id TEXT NOT NULL,
+        product_name TEXT NOT NULL,
+        product_code TEXT NOT NULL DEFAULT '',
+        unit TEXT NOT NULL DEFAULT '',
+        quantity INTEGER NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_purchase_order_items_order '
+      'ON $purchaseOrderItemsTable(order_id, sort_order)',
+    );
   }
 
   /// Clears the disposable assignee cache on logout. User-owned rows (medical

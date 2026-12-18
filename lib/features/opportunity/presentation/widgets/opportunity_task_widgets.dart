@@ -317,7 +317,6 @@ class OpportunityTaskTable extends ConsumerWidget {
     );
     if (saved != true || !context.mounted) return;
 
-    ref.invalidate(opportunityTasksProvider(opportunityId));
     _showMessage(context, AppStrings.opportunityTaskUpdated);
   }
 
@@ -347,9 +346,8 @@ class OpportunityTaskTable extends ConsumerWidget {
 
     try {
       await ref
-          .read(opportunityRepositoryProvider)
+          .read(opportunityTasksProvider(opportunityId).notifier)
           .updateTask(task.copyWith(status: OpportunityTaskStatus.completed));
-      ref.invalidate(opportunityTasksProvider(opportunityId));
       if (context.mounted) {
         _showMessage(context, AppStrings.opportunityTaskCompleted);
       }
@@ -385,8 +383,9 @@ class OpportunityTaskTable extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await ref.read(opportunityRepositoryProvider).deleteTask(task.id);
-      ref.invalidate(opportunityTasksProvider(opportunityId));
+      await ref
+          .read(opportunityTasksProvider(opportunityId).notifier)
+          .deleteTask(task);
       if (context.mounted) {
         _showMessage(context, AppStrings.opportunityTaskDeleted);
       }

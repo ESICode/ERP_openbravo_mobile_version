@@ -253,6 +253,7 @@ class _AttendanceCreatePageState extends ConsumerState<AttendanceCreatePage> {
           : result.message.trim();
       final monthSource = jamMasuk ?? jamKeluar!;
       final value = (
+        record: result.record,
         month: DateTime(monthSource.year, monthSource.month),
         message: message,
       );

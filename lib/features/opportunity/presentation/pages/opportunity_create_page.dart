@@ -187,7 +187,6 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
     );
     if (partner == null || !mounted) return;
 
-    ref.invalidate(opportunityPartnersProvider);
     setState(() {
       _partnerName = partner.name;
       _contactName = null;
@@ -248,7 +247,6 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
     );
     if (contact == null || !mounted) return;
 
-    ref.invalidate(opportunityContactsProvider);
     setState(() {
       _contactName = contact.name;
       _partnerName ??= contact.partnerName;
@@ -330,7 +328,6 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
 
     setState(() => _saving = true);
     try {
-      final repository = ref.read(opportunityRepositoryProvider);
       final existing = widget.initialOpportunity;
       final revenue = CurrencyAmountInputFormatter.parse(_revenue.text);
       final Opportunity opportunity;
@@ -353,9 +350,11 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
           coOwner: _coOwner ?? '',
           notes: _notes.text.trim(),
         );
-        await repository.updateOpportunity(opportunity);
+        await ref
+            .read(opportunityHistoryProvider.notifier)
+            .updateOpportunity(opportunity);
       } else {
-        final code = await repository.nextCode();
+        final code = await ref.read(opportunityRepositoryProvider).nextCode();
         opportunity = Opportunity(
           id: code.toLowerCase(),
           code: code,
@@ -374,7 +373,9 @@ class _OpportunityCreatePageState extends ConsumerState<OpportunityCreatePage> {
           coOwner: _coOwner ?? '',
           notes: _notes.text.trim(),
         );
-        await repository.saveOpportunity(opportunity);
+        await ref
+            .read(opportunityHistoryProvider.notifier)
+            .saveOpportunity(opportunity);
       }
       if (!mounted) return;
       _leave(saved: true);

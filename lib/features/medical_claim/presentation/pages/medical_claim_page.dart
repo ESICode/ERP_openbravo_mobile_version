@@ -171,9 +171,13 @@ class _MedicalClaimPageState extends ConsumerState<MedicalClaimPage> {
   Future<void> _openCreate() async {
     final created = await context.push<MedicalClaim>(Routes.medicalClaimCreate);
     if (!mounted || created == null) return;
-    // The create page already does this, but keeping it here covers any other
-    // caller that returns a created claim.
-    ref.read(medicalClaimFilterProvider.notifier).resetToCurrentMonth();
+    // The list provider is updated in memory by the write-through controller;
+    // only the filter needs to switch to the new claim's month/status.
+    ref
+        .read(medicalClaimFilterProvider.notifier)
+        .setMonth(
+          DateTime(created.submittedAt.year, created.submittedAt.month),
+        );
   }
 
   void _openDetail(MedicalClaim claim) {

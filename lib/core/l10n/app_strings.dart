@@ -1369,6 +1369,110 @@ abstract final class AppStrings {
   static const String opportunityTaskDescriptionSection = 'Deskripsi';
   static const String opportunityTaskNotFound = 'Task tidak ditemukan.';
 
+  // Procurement (Purchase Request & Purchase Order)
+  static const String purchaseStatusAll = 'Semua';
+  static const String purchaseStatusDraft = 'Draf';
+  static const String purchaseStatusInProgress = 'Diproses';
+  static const String purchaseStatusCompleted = 'Selesai';
+  static const String purchaseStatusCancelled = 'Dibatalkan';
+  static const String purchaseStatusFilter = 'Status';
+  static const String purchasePeriodFilter = 'Periode';
+  static const String purchaseProductCountLabel = 'Jumlah produk';
+  static const String purchaseDocumentNumberLabel = 'Nomor dokumen';
+  static const String purchaseRequesterLabel = 'Pemohon';
+  static const String purchaseAutoFilledHint =
+      'Nomor dokumen dan pemohon diisi otomatis.';
+  static const String purchaseDescriptionLabel = 'Deskripsi';
+  static const String purchaseDescriptionHint = 'Masukkan deskripsi permintaan';
+  static const String purchaseNeededDateLabel = 'Tanggal dibutuhkan';
+  static const String purchaseDatePlaceholder = 'DD/MM/YYYY';
+  static const String purchaseSectionMain = 'Informasi utama';
+  static const String purchaseSectionRequestedProducts = 'Produk yang diminta';
+  static const String purchaseProductLabel = 'Produk';
+  static const String purchaseQuantityLabel = 'Jumlah';
+  static const String purchaseAddProduct = 'Tambah produk';
+  static const String purchaseSaveDraft = 'Simpan draf';
+  static const String purchaseRequired =
+      'Lengkapi kolom wajib terlebih dahulu.';
+  static const String purchaseActionFailed =
+      'Permintaan pembelian gagal diperbarui.';
+  static const String purchaseEdit = 'Ubah';
+  static const String purchaseDelete = 'Hapus';
+  static const String purchaseBackToList = 'Kembali ke riwayat';
+
+  static String purchaseProductCount(int count) => '$count produk';
+
+  // Purchase Request
+  static const String purchaseRequestPageTitle = 'Purchase Request';
+  static const String purchaseRequestPageSubtitle =
+      'Lihat dan buat permintaan pembelian Anda.';
+  static const String purchaseRequestSearchHint =
+      'Cari nomor atau deskripsi permintaan';
+  static const String purchaseRequestEmpty =
+      'Tidak ada permintaan pada filter ini.';
+  static const String purchaseRequestCreateButton = 'Buat permintaan';
+  static const String purchaseRequestCreateTitle = 'Purchase Request Baru';
+  static const String purchaseRequestCreateSubtitle =
+      'Isi formulir permintaan pembelian Anda.';
+  static const String purchaseRequestEditTitle = 'Ubah Purchase Request';
+  static const String purchaseRequestEditSubtitle =
+      'Perbarui formulir permintaan pembelian Anda.';
+  static const String purchaseRequestSaved =
+      'Permintaan pembelian berhasil disimpan.';
+  static const String purchaseRequestUpdated =
+      'Permintaan pembelian berhasil diperbarui.';
+  static const String purchaseRequestDeleted =
+      'Permintaan pembelian berhasil dihapus.';
+  static const String purchaseRequestDeleteConfirmTitle = 'Hapus permintaan?';
+  static const String purchaseRequestDeleteConfirmMessage =
+      'Permintaan pembelian beserta produk di dalamnya akan dihapus dan '
+      'tidak dapat dikembalikan.';
+  static const String purchaseRequestDetailTitle = 'Detail Purchase Request';
+  static const String purchaseRequestDetailSubtitle =
+      'Rincian permintaan pembelian Anda.';
+  static const String purchaseRequestNotFound =
+      'Permintaan pembelian tidak ditemukan.';
+
+  // Product picker
+  static const String purchaseProductPickerTitle = 'Pilih Produk';
+  static const String purchaseProductPickerSubtitle =
+      'Pilih produk dari master data produk.';
+  static const String purchaseProductSearchHint = 'Cari nama atau kode produk';
+  static const String purchaseProductListTitle = 'Daftar produk';
+  static const String purchaseProductPickerSelect = 'Pilih produk';
+  static const String purchaseProductEmpty = 'Produk tidak ditemukan.';
+
+  // Date picker
+  static const String purchaseDatePickerTitle = 'Pilih Tanggal';
+  static const String purchaseDatePickerSubtitle =
+      'Tentukan kapan barang dibutuhkan.';
+  static const String purchaseDatePickerSelect = 'Pilih tanggal';
+  static const String purchasePreviousMonth = 'Bulan sebelumnya';
+  static const String purchaseNextMonth = 'Bulan berikutnya';
+
+  // Purchase Order
+  static const String purchaseOrderPageTitle = 'Purchase Order';
+  static const String purchaseOrderPageSubtitle =
+      'Lihat pesanan pembelian dari ESI ERP.';
+  static const String purchaseOrderSearchHint =
+      'Cari nomor PO atau nama vendor';
+  static const String purchaseOrderEmpty = 'Tidak ada pesanan pada filter ini.';
+  static const String purchaseOrderReadOnly = 'Hanya lihat';
+  static const String purchaseOrderReadOnlyListNote =
+      'Pesanan dibuat dan dikelola di ESI ERP.';
+  static const String purchaseOrderReadOnlyDetailNote =
+      'Pesanan ini hanya dapat diubah di ESI ERP.';
+  static const String purchaseOrderDateLabel = 'Tanggal pesanan';
+  static const String purchaseDeliveryDateLabel = 'Jadwal pengiriman';
+  static const String purchaseVendorLabel = 'Vendor';
+  static const String purchaseOrderItemsSection = 'Item pesanan';
+  static const String purchaseOrderLineLabel = 'Baris';
+  static const String purchaseOrderDetailTitle = 'Detail Purchase Order';
+  static const String purchaseOrderDetailSubtitle =
+      'Rincian pesanan pembelian dari ESI ERP.';
+  static const String purchaseOrderNotFound =
+      'Pesanan pembelian tidak ditemukan.';
+
   static String formatCountdown(Duration duration) {
     final totalSeconds = duration.inSeconds < 0 ? 0 : duration.inSeconds;
     final minutes = totalSeconds ~/ 60;

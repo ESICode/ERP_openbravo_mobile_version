@@ -13,6 +13,7 @@ import '../../../auth/presentation/state/auth_controller.dart';
 import '../../activity_providers.dart';
 import '../../domain/entities/activity.dart';
 import '../../domain/entities/activity_employee.dart';
+import '../../domain/entities/activity_task.dart';
 import '../widgets/activity_task_widgets.dart';
 import '../widgets/activity_widgets.dart';
 
@@ -85,16 +86,27 @@ class ActivityDetailPage extends ConsumerWidget {
     WidgetRef ref,
     String activityId,
   ) async {
-    final result = await context.push<String>(
+    final result = await context.push<Object?>(
       Routes.activityTaskCreatePath(activityId),
     );
-    if (!context.mounted || result == null || result.trim().isEmpty) return;
-
-    ref.invalidate(activityDetailProvider(activityId));
-    ref.invalidate(activityListProvider);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(result)));
+    if (!context.mounted || result == null) return;
+    if (result is ({ActivityTask task, String message})) {
+      await ref
+          .read(activityDetailProvider(activityId).notifier)
+          .addTask(result.task);
+      if (!context.mounted) return;
+      if (result.message.trim().isNotEmpty) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(result.message)));
+      }
+      return;
+    }
+    if (result is String && result.trim().isNotEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(result)));
+    }
   }
 
   static void _back(BuildContext context) {
@@ -272,10 +284,8 @@ class _AssigneesSectionState extends ConsumerState<_AssigneesSection> {
 
     try {
       await ref
-          .read(activityRepositoryProvider)
-          .unassign(widget.activity.id, employee.id);
-      ref.invalidate(activityDetailProvider(widget.activity.id));
-      ref.invalidate(activityListProvider);
+          .read(activityDetailProvider(widget.activity.id).notifier)
+          .removeAssignee(employee);
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(

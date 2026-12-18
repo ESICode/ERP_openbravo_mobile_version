@@ -70,9 +70,9 @@ class _ActivityTaskDetailPageState
 
     setState(() => _busy = true);
     try {
-      await ref.read(activityRepositoryProvider).completeTask(task.id);
-      ref.invalidate(activityDetailProvider(widget.activityId));
-      ref.invalidate(activityListProvider);
+      await ref
+          .read(activityDetailProvider(widget.activityId).notifier)
+          .completeTask(task);
       if (mounted) _showMessage(AppStrings.activityTaskCompleteSuccess);
     } on Object catch (error) {
       if (mounted) _showMessage(failureMessage(error));
@@ -92,10 +92,8 @@ class _ActivityTaskDetailPageState
     setState(() => _busy = true);
     try {
       await ref
-          .read(activityRepositoryProvider)
-          .cancelTask(task.id, reason: reason);
-      ref.invalidate(activityDetailProvider(widget.activityId));
-      ref.invalidate(activityListProvider);
+          .read(activityDetailProvider(widget.activityId).notifier)
+          .cancelTask(task, reason: reason);
       if (mounted) _showMessage(AppStrings.activityTaskCancelSuccess);
     } on Object catch (error) {
       if (mounted) _showMessage(failureMessage(error));

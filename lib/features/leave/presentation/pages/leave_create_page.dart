@@ -246,7 +246,7 @@ class _LeaveCreatePageState extends ConsumerState<LeaveCreatePage> {
       // the created row, not the form.
       final request = result.request;
       final month = DateTime(request.startDate.year, request.startDate.month);
-      final value = (month: month, message: result.message);
+      final value = (request: request, month: month, message: result.message);
       if (context.canPop()) {
         context.pop(value);
       } else {

@@ -40,10 +40,20 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
   Future<void> _openCreate() async {
     final result = await context.push<Object?>(Routes.activityCreate);
-    if (!mounted) return;
+    if (!mounted || result == null) return;
+    if (result is ({Activity activity, String message})) {
+      // Insert the returned row in memory and show its month.
+      await ref.read(activityListProvider.notifier).addCreated(result.activity);
+      if (!mounted) return;
+      if (result.message.trim().isNotEmpty) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(result.message)));
+      }
+      return;
+    }
     if (result is String && result.trim().isNotEmpty) {
-      // A new activity belongs to the current month, so return the history to
-      // today even when the user added it from a previous-month view.
+      // Backwards-compatible path for callers that only return a message.
       ref.read(activityFilterProvider.notifier).resetToCurrentMonth();
       await ref.read(activityListProvider.notifier).refresh();
       if (!mounted) return;
@@ -137,6 +147,7 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
 
   List<Widget> _buildList(AsyncValue<List<Activity>> activities) {
     return activities.when(
+      skipLoadingOnReload: true,
       loading: () => const [
         Padding(
           padding: EdgeInsets.symmetric(vertical: 36),

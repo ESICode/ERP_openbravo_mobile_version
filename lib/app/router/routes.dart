@@ -76,6 +76,44 @@ abstract final class Routes {
   static String opportunityTaskEditPath(String opportunityId, String taskId) =>
       '${opportunityTaskDetailPath(opportunityId, taskId)}/edit';
 
+  /// Dashboard → Purchase Request (local encrypted CRUD until its API exists).
+  static const String purchaseRequestSegment = 'purchase-request';
+  static const String purchaseRequest = '/$purchaseRequestSegment';
+
+  /// Purchase Request → Buat permintaan.
+  static const String purchaseRequestCreateSegment = 'create';
+  static const String purchaseRequestCreate =
+      '$purchaseRequest/$purchaseRequestCreateSegment';
+
+  /// Purchase Request form → Pilih produk.
+  static const String purchaseRequestProductsSegment = 'products';
+  static const String purchaseRequestProducts =
+      '$purchaseRequest/$purchaseRequestProductsSegment';
+
+  /// Purchase Request form → Pilih tanggal.
+  static const String purchaseRequestDateSegment = 'date';
+  static const String purchaseRequestDate =
+      '$purchaseRequest/$purchaseRequestDateSegment';
+
+  /// Purchase Request → Detail permintaan.
+  static const String purchaseRequestDetailSegment = ':id';
+  static String purchaseRequestDetailPath(String id) =>
+      '$purchaseRequest/${Uri.encodeComponent(id)}';
+
+  /// Detail Purchase Request → Ubah permintaan.
+  static const String purchaseRequestEditSegment = 'edit';
+  static String purchaseRequestEditPath(String id) =>
+      '${purchaseRequestDetailPath(id)}/$purchaseRequestEditSegment';
+
+  /// Dashboard → Purchase Order (read-only, managed in ESI ERP).
+  static const String purchaseOrderSegment = 'purchase-order';
+  static const String purchaseOrder = '/$purchaseOrderSegment';
+
+  /// Purchase Order → Detail pesanan.
+  static const String purchaseOrderDetailSegment = ':id';
+  static String purchaseOrderDetailPath(String id) =>
+      '$purchaseOrder/${Uri.encodeComponent(id)}';
+
   /// Dashboard → Presensi manual.
   static const String attendanceSegment = 'attendance';
   static const String attendance = '/attendance';

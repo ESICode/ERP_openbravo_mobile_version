@@ -122,6 +122,18 @@ class ActivityFilterController extends Notifier<ActivityQuery> {
     }
     state = ActivityQuery(month: month);
   }
+
+  /// Shows the month of a freshly created activity and clears the status
+  /// filter so the new row cannot be hidden.
+  void showCreatedMonth(DateTime month) {
+    final normalized = DateTime(month.year, month.month);
+    if (state.month.year == normalized.year &&
+        state.month.month == normalized.month &&
+        state.status == null) {
+      return;
+    }
+    state = ActivityQuery(month: normalized);
+  }
 }
 
 final activityListProvider =
@@ -132,27 +144,39 @@ final activityListProvider =
 /// Activity list with client-side status/month filtering.
 ///
 /// `/api/activity/my` returns every activity for the signed-in account, so the
-/// controller applies the status and month filters locally. The filter itself
-/// lives in [activityFilterProvider] so it survives list refreshes.
+/// controller loads that list once per account and filters it locally. The
+/// filter itself lives in [activityFilterProvider] so it survives refreshes.
 class ActivityListController extends AsyncNotifier<List<Activity>> {
+  String? _loadedFor;
+  List<Activity>? _all;
+
   @override
   Future<List<Activity>> build() {
     final me = ref.watch(
       currentSessionProvider.select((session) => session?.userId.trim() ?? ''),
     );
-    final query = ref.watch(activityFilterProvider);
-    if (me.isEmpty) return Future.value(const []);
+    final query = ref.read(activityFilterProvider);
+    // Filter changes never rebuild this provider or hit the network; they
+    // re-filter the cached list in memory. An explicit invalidation still
+    // rebuilds and refreshes from the repository with the visible filter.
+    ref.listen(activityFilterProvider, (_, next) {
+      final all = _all;
+      if (all == null) return;
+      state = AsyncData(_filter(all, next));
+    });
+    if (me.isEmpty) {
+      _loadedFor = me;
+      _all = const [];
+      return Future.value(const []);
+    }
+    if (_loadedFor != me) {
+      _loadedFor = me;
+      _all = null;
+    }
     return _fetch(query);
   }
 
-  Future<List<Activity>> _fetch(ActivityQuery query) async {
-    final repository = ref.read(activityRepositoryProvider);
-    final List<Activity> rows;
-    try {
-      rows = await repository.activities().timeout(const Duration(seconds: 25));
-    } on TimeoutException {
-      throw const TimeoutFailure();
-    }
+  static List<Activity> _filter(List<Activity> rows, ActivityQuery query) {
     return rows
         .where((activity) {
           if (query.status != null && activity.status != query.status) {
@@ -164,11 +188,76 @@ class ActivityListController extends AsyncNotifier<List<Activity>> {
         .toList(growable: false);
   }
 
+  Future<List<Activity>> _fetch(ActivityQuery query) async {
+    final repository = ref.read(activityRepositoryProvider);
+    final List<Activity> rows;
+    try {
+      rows = await repository.activities().timeout(const Duration(seconds: 25));
+    } on TimeoutException {
+      throw const TimeoutFailure();
+    }
+    _all = List.unmodifiable(rows);
+    // The filter may change while the request is in flight (for example the
+    // page resets to the current month on entry); filter with the latest one.
+    return _filter(_all!, ref.read(activityFilterProvider));
+  }
+
   /// Reloads with the current filters without clearing the visible list.
   Future<void> refresh() async {
-    state = await AsyncValue.guard(
-      () => _fetch(ref.read(activityFilterProvider)),
-    );
+    final query = ref.read(activityFilterProvider);
+    final me = ref.read(currentSessionProvider)?.userId.trim() ?? '';
+    if (me.isEmpty) {
+      state = const AsyncData([]);
+      return;
+    }
+    final next = await AsyncValue.guard(() => _fetch(query));
+    if (next.hasValue) {
+      state = next;
+    } else if (!state.hasValue) {
+      state = next;
+    }
+  }
+
+  /// Adds a freshly created activity and switches the filter to its month.
+  Future<void> addCreated(Activity activity) async {
+    final rows = _all ?? const <Activity>[];
+    _all = [
+      activity,
+      for (final row in rows)
+        if (row.id != activity.id) row,
+    ];
+    final month = DateTime(activity.startDate.year, activity.startDate.month);
+    final query = ActivityQuery(month: month);
+    ref.read(activityFilterProvider.notifier).showCreatedMonth(month);
+    state = AsyncData(_filter(_all!, query));
+  }
+
+  /// Replaces one activity after a status change without refetching.
+  void replaceActivity(Activity updated) {
+    final rows = _all;
+    if (rows == null) return;
+    _all = [
+      for (final row in rows)
+        if (row.id == updated.id) updated else row,
+    ];
+    final query = ref.read(activityFilterProvider);
+    if (state.hasValue) {
+      state = AsyncData(_filter(_all!, query));
+    }
+  }
+
+  Future<void> complete(Activity activity) async {
+    final updated = await ref
+        .read(activityRepositoryProvider)
+        .complete(activity.id);
+    replaceActivity(updated);
+  }
+
+  Future<void> cancel(Activity activity, String reason) async {
+    final updated = await ref
+        .read(activityRepositoryProvider)
+        .cancel(activity.id, reason: reason);
+    replaceActivity(updated);
   }
 }
 
@@ -227,43 +316,158 @@ Future<List<ActivityEmployee>> _resolveAssigneeNames(
   }
 }
 
-final activityDetailProvider = FutureProvider.autoDispose
-    .family<ActivityDetail, String>((ref, id) async {
-      final repository = ref.watch(activityRepositoryProvider);
+final activityDetailProvider = AsyncNotifierProvider.autoDispose
+    .family<ActivityDetailController, ActivityDetail, String>(
+      ActivityDetailController.new,
+    );
 
-      // Start both requests together. The tasks endpoint is the source of the
-      // list; the nested tasks from the detail response are a safety net.
-      final activityFuture = repository.detail(id);
-      var tasksFailed = false;
-      Object? tasksError;
-      final tasksFuture = repository
-          .tasks(id)
-          .then<List<ActivityTask>>(
-            (value) => value,
-            onError: (Object error, StackTrace stackTrace) {
-              tasksFailed = true;
-              tasksError = error;
-              return const <ActivityTask>[];
-            },
-          );
+/// Loads one activity with its assignees and tasks, then applies task and
+/// assignee mutations in memory so the detail page never reloads or flashes.
+class ActivityDetailController extends AsyncNotifier<ActivityDetail> {
+  ActivityDetailController(this.id);
 
-      final activity = await activityFuture;
-      var tasks = await tasksFuture;
-      if (tasks.isEmpty && activity.tasks.isNotEmpty) {
-        tasks = activity.tasks;
-      } else if (tasksFailed && tasks.isEmpty) {
-        Error.throwWithStackTrace(tasksError!, StackTrace.current);
+  final String id;
+
+  @override
+  Future<ActivityDetail> build() async {
+    final repository = ref.watch(activityRepositoryProvider);
+
+    // Start both requests together. The tasks endpoint is the source of the
+    // list; the nested tasks from the detail response are a safety net.
+    final activityFuture = repository.detail(id);
+    var tasksFailed = false;
+    Object? tasksError;
+    final tasksFuture = repository
+        .tasks(id)
+        .then<List<ActivityTask>>(
+          (value) => value,
+          onError: (Object error, StackTrace stackTrace) {
+            tasksFailed = true;
+            tasksError = error;
+            return const <ActivityTask>[];
+          },
+        );
+
+    final activity = await activityFuture;
+    var tasks = await tasksFuture;
+    if (tasks.isEmpty && activity.tasks.isNotEmpty) {
+      tasks = activity.tasks;
+    } else if (tasksFailed && tasks.isEmpty) {
+      Error.throwWithStackTrace(tasksError!, StackTrace.current);
+    }
+
+    final assignees = await _resolveAssigneeNames(
+      ref,
+      activity.assignees,
+      activity.assignedEmployeeIds,
+    );
+
+    return ActivityDetail(
+      activity: activity,
+      assignees: assignees,
+      tasks: tasks,
+    );
+  }
+
+  Future<void> addTask(ActivityTask task) async {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(
+      ActivityDetail(
+        activity: current.activity,
+        assignees: current.assignees,
+        tasks: [
+          task,
+          for (final row in current.tasks)
+            if (row.id != task.id) row,
+        ],
+      ),
+    );
+  }
+
+  void _replaceTask(ActivityTask updated) {
+    final current = state.value;
+    if (current == null) return;
+    final tasks = <ActivityTask>[];
+    var found = false;
+    for (final row in current.tasks) {
+      if (row.id == updated.id) {
+        tasks.add(updated);
+        found = true;
+      } else {
+        tasks.add(row);
       }
+    }
+    if (!found) tasks.insert(0, updated);
+    state = AsyncData(
+      ActivityDetail(
+        activity: current.activity,
+        assignees: current.assignees,
+        tasks: tasks,
+      ),
+    );
+  }
 
-      final assignees = await _resolveAssigneeNames(
-        ref,
-        activity.assignees,
-        activity.assignedEmployeeIds,
-      );
+  Future<void> completeTask(ActivityTask task) async {
+    final updated = await ref
+        .read(activityRepositoryProvider)
+        .completeTask(task.id);
+    _replaceTask(updated);
+  }
 
-      return ActivityDetail(
+  Future<void> cancelTask(ActivityTask task, {String reason = ''}) async {
+    final updated = await ref
+        .read(activityRepositoryProvider)
+        .cancelTask(task.id, reason: reason);
+    _replaceTask(updated);
+  }
+
+  Future<void> removeAssignee(ActivityEmployee employee) async {
+    final updated = await ref
+        .read(activityRepositoryProvider)
+        .unassign(id, employee.id);
+    final current = state.value;
+    if (current == null) return;
+    final assignees = [
+      for (final row in current.assignees)
+        if (row.id != employee.id) row,
+    ];
+    final activity = _copyActivityWithout(updated, employee.id);
+    state = AsyncData(
+      ActivityDetail(
         activity: activity,
         assignees: assignees,
-        tasks: tasks,
-      );
-    });
+        tasks: current.tasks,
+      ),
+    );
+  }
+
+  static Activity _copyActivityWithout(Activity activity, String employeeId) {
+    return Activity(
+      id: activity.id,
+      documentNumber: activity.documentNumber,
+      title: activity.title,
+      description: activity.description,
+      status: activity.status,
+      priority: activity.priority,
+      startDate: activity.startDate,
+      targetDueDate: activity.targetDueDate,
+      actualCompletedDate: activity.actualCompletedDate,
+      created: activity.created,
+      picId: activity.picId,
+      picName: activity.picName,
+      assignedEmployeeIds: [
+        for (final id in activity.assignedEmployeeIds)
+          if (id != employeeId) id,
+      ],
+      assignees: [
+        for (final row in activity.assignees)
+          if (row.id != employeeId) row,
+      ],
+      tasks: activity.tasks,
+      totalTasks: activity.totalTasks,
+      completedTasks: activity.completedTasks,
+      isCreator: activity.isCreator,
+    );
+  }
+}

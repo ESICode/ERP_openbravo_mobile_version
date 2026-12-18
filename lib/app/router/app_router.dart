@@ -55,6 +55,14 @@ import '../../features/overtime/presentation/pages/overtime_detail_page.dart';
 import '../../features/overtime/presentation/pages/overtime_page.dart';
 import '../../features/payroll/presentation/pages/payslip_detail_page.dart';
 import '../../features/payroll/presentation/pages/payslip_page.dart';
+import '../../features/procurement/domain/entities/purchase_request.dart';
+import '../../features/procurement/presentation/pages/product_picker_page.dart';
+import '../../features/procurement/presentation/pages/purchase_date_picker_page.dart';
+import '../../features/procurement/presentation/pages/purchase_order_detail_page.dart';
+import '../../features/procurement/presentation/pages/purchase_order_page.dart';
+import '../../features/procurement/presentation/pages/purchase_request_detail_page.dart';
+import '../../features/procurement/presentation/pages/purchase_request_form_page.dart';
+import '../../features/procurement/presentation/pages/purchase_request_page.dart';
 import '../../features/profile/presentation/pages/bank_account_page.dart';
 import '../../features/profile/presentation/pages/contact_address_page.dart';
 import '../../features/profile/presentation/pages/emergency_contact_page.dart';
@@ -219,6 +227,65 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                 ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: Routes.purchaseRequestSegment,
+            builder: (_, _) => const PurchaseRequestPage(),
+            routes: [
+              GoRoute(
+                path: Routes.purchaseRequestCreateSegment,
+                builder: (_, _) => const PurchaseRequestFormPage(),
+              ),
+              GoRoute(
+                path: Routes.purchaseRequestProductsSegment,
+                builder: (_, state) => ProductPickerPage(
+                  initialProductId: state.extra is String
+                      ? state.extra! as String
+                      : null,
+                ),
+              ),
+              GoRoute(
+                path: Routes.purchaseRequestDateSegment,
+                builder: (_, state) => PurchaseDatePickerPage(
+                  initialDate: state.extra is DateTime
+                      ? state.extra! as DateTime
+                      : null,
+                ),
+              ),
+              GoRoute(
+                path: Routes.purchaseRequestDetailSegment,
+                builder: (_, state) => PurchaseRequestDetailPage(
+                  id: state.pathParameters['id'] ?? '',
+                ),
+                routes: [
+                  GoRoute(
+                    path: Routes.purchaseRequestEditSegment,
+                    redirect: (_, state) {
+                      final extra = state.extra;
+                      if (extra is PurchaseRequest) return null;
+                      return Routes.purchaseRequestDetailPath(
+                        state.pathParameters['id'] ?? '',
+                      );
+                    },
+                    builder: (_, state) => PurchaseRequestFormPage(
+                      initialRequest: state.extra! as PurchaseRequest,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: Routes.purchaseOrderSegment,
+            builder: (_, _) => const PurchaseOrderPage(),
+            routes: [
+              GoRoute(
+                path: Routes.purchaseOrderDetailSegment,
+                builder: (_, state) => PurchaseOrderDetailPage(
+                  id: state.pathParameters['id'] ?? '',
+                ),
               ),
             ],
           ),

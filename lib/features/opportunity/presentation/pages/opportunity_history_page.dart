@@ -43,12 +43,6 @@ class _OpportunityHistoryPageState
     final saved = await context.push<bool>(Routes.opportunityCreate);
     if (!mounted) return;
 
-    // The form writes through the shared repository, so the cached lists have
-    // to be dropped before the history and pickers can see the new rows.
-    ref.invalidate(opportunityHistoryProvider);
-    ref.invalidate(opportunityPartnersProvider);
-    ref.invalidate(opportunityContactsProvider);
-
     if (saved ?? false) {
       setState(() {
         _status = OpportunityStatusFilter.all;

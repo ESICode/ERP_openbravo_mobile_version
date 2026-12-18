@@ -254,15 +254,27 @@ void main() {
           routes: [
             GoRoute(
               path: Routes.attendanceCreateSegment,
-              builder: (context, _) => Scaffold(
-                body: Center(
-                  child: TextButton(
-                    onPressed: () =>
-                        context.pop((month: previous, message: '')),
-                    child: const Text('finish-create'),
+              builder: (context, _) {
+                final created = _record(
+                  id: 'att-new',
+                  status: AttendanceStatus.pending,
+                );
+                return Scaffold(
+                  body: Center(
+                    child: TextButton(
+                      onPressed: () => context.pop((
+                        record: created,
+                        month: DateTime(
+                          created.jamMasuk!.year,
+                          created.jamMasuk!.month,
+                        ),
+                        message: '',
+                      )),
+                      child: const Text('finish-create'),
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ],
         ),
@@ -293,9 +305,11 @@ void main() {
     await tester.tap(find.text('finish-create'));
     await tester.pumpAndSettle();
 
-    // The form returned a previous month, but the list snaps back to today.
-    expect(repository.listLoads, 2);
+    // The form returned the created record; the list inserts it in memory
+    // without refetching and snaps back to the current month.
+    expect(repository.listLoads, 1);
     expect(repository.lastMonth, current);
+    expect(find.text(AppStrings.formatDate(_day(26))), findsNWidgets(2));
     expect(find.text(AppStrings.formatMonthYearLong(current)), findsWidgets);
     expect(find.text(AppStrings.formatMonthYearLong(previous)), findsNothing);
   });

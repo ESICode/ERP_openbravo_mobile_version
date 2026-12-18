@@ -166,9 +166,13 @@ class _ReimbursementPageState extends ConsumerState<ReimbursementPage> {
       Routes.reimbursementCreate,
     );
     if (!mounted || created == null) return;
-    // The create page already does this, but keeping it here covers any other
-    // caller that returns a created claim.
-    ref.read(reimbursementFilterProvider.notifier).resetToCurrentMonth();
+    // The list provider is updated in memory by the write-through controller;
+    // only the filter needs to switch to the new claim's month/status.
+    ref
+        .read(reimbursementFilterProvider.notifier)
+        .setMonth(
+          DateTime(created.submittedAt.year, created.submittedAt.month),
+        );
   }
 
   static void _back(BuildContext context) {

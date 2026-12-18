@@ -186,8 +186,46 @@ class AttendanceListController extends AsyncNotifier<List<AttendanceRecord>> {
       state = const AsyncData([]);
       return;
     }
-    state = const AsyncLoading();
+    // Keep the current rows visible while the new filter loads.
+    if (!state.hasValue) state = const AsyncLoading();
     state = await AsyncValue.guard(() => _fetch(query, me));
+  }
+
+  /// Adds a freshly created manual-attendance record to the visible list.
+  Future<void> addCreated(
+    AttendanceRecord record, {
+    required DateTime month,
+  }) async {
+    final normalized = DateTime(month.year, month.month);
+    final sameView =
+        _query.month.year == normalized.year &&
+        _query.month.month == normalized.month &&
+        _query.status == null &&
+        state.hasValue;
+    if (sameView) {
+      final current = state.requireValue;
+      state = AsyncData([
+        record,
+        for (final row in current)
+          if (row.id != record.id) row,
+      ]);
+      return;
+    }
+
+    final query = AttendanceQuery(month: normalized);
+    _query = query;
+    final me = ref.read(currentSessionProvider)?.userId.trim() ?? '';
+    if (me.isEmpty) {
+      state = AsyncData([record]);
+      return;
+    }
+    final next = await AsyncValue.guard(() => _fetch(query, me));
+    final rows = next.hasValue ? next.requireValue : const <AttendanceRecord>[];
+    state = AsyncData([
+      record,
+      for (final row in rows)
+        if (row.id != record.id) row,
+    ]);
   }
 
   /// Reloads with the current filters without clearing the visible list.

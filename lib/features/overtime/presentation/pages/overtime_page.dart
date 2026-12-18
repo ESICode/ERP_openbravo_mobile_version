@@ -47,28 +47,21 @@ class _OvertimePageState extends ConsumerState<OvertimePage> {
         .setQuery(OvertimeQuery(month: _month, status: _status.status));
   }
 
-  /// Opens the form and, after a successful create, returns the list to the
-  /// current month so the new row is visible.
-  ///
-  /// The new request is pending, so the status filter is cleared as well;
-  /// otherwise a filter set to "Disetujui" would hide the row the user just
-  /// created. The list is refetched even when the filters did not change.
+  /// Opens the form and, after a successful create, swaps the list to the
+  /// created request's month in memory without reloading or showing a spinner.
   Future<void> _openCreate() async {
-    final result = await context.push<({DateTime month, String message})>(
-      Routes.overtimeCreate,
-    );
+    final result = await context
+        .push<({OvertimeRequest request, DateTime month, String message})>(
+          Routes.overtimeCreate,
+        );
     if (!mounted || result == null) return;
-    final now = DateTime.now();
     setState(() {
       _status = OvertimeStatusFilter.all;
-      _month = DateTime(now.year, now.month);
+      _month = result.month;
     });
     await ref
         .read(overtimeRequestsProvider.notifier)
-        .setQuery(
-          OvertimeQuery(month: _month, status: _status.status),
-          force: true,
-        );
+        .addCreated(result.request, month: result.month);
     if (!mounted) return;
     if (result.message.trim().isNotEmpty) {
       ScaffoldMessenger.of(context)
@@ -159,6 +152,7 @@ class _OvertimePageState extends ConsumerState<OvertimePage> {
 
   List<Widget> _buildList(AsyncValue<List<OvertimeRequest>> requests) {
     return requests.when(
+      skipLoadingOnReload: true,
       loading: () => const [
         Padding(
           padding: EdgeInsets.symmetric(vertical: 36),

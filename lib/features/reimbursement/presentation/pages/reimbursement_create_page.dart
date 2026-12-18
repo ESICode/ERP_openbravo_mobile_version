@@ -235,9 +235,11 @@ class _ReimbursementCreatePageState
           );
       if (!mounted) return;
 
-      // Return the history to today so the new claim is visible even when the
-      // list was filtered to a previous month.
-      ref.read(reimbursementFilterProvider.notifier).resetToCurrentMonth();
+      // Return the history to the new claim's month with the status filter
+      // cleared so the row is visible even when the list was filtered earlier.
+      ref
+          .read(reimbursementFilterProvider.notifier)
+          .setMonth(DateTime(claim.submittedAt.year, claim.submittedAt.month));
       _showMessage(AppStrings.reimbursementSubmitSuccess);
       if (context.canPop()) {
         context.pop(claim);

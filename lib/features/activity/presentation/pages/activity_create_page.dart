@@ -104,7 +104,7 @@ class _ActivityCreatePageState extends ConsumerState<ActivityCreatePage> {
 
     setState(() => _submitting = true);
     try {
-      await ref
+      final activity = await ref
           .read(activityRepositoryProvider)
           .create(
             title: title,
@@ -118,9 +118,12 @@ class _ActivityCreatePageState extends ConsumerState<ActivityCreatePage> {
             ],
           );
       if (!mounted) return;
-      ref.invalidate(activityListProvider);
+      final value = (
+        activity: activity,
+        message: AppStrings.activityCreateSuccess,
+      );
       if (context.canPop()) {
-        context.pop(AppStrings.activityCreateSuccess);
+        context.pop(value);
       } else {
         context.go(Routes.activity);
       }

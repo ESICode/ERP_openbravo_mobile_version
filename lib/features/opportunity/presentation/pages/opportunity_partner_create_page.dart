@@ -96,7 +96,7 @@ class _OpportunityPartnerCreatePageState
         email: _email.text.trim(),
         address: _address.text.trim(),
       );
-      await ref.read(opportunityRepositoryProvider).savePartner(partner);
+      await ref.read(opportunityPartnersProvider.notifier).add(partner);
       if (!mounted) return;
       _leave(partner);
     } on Object {

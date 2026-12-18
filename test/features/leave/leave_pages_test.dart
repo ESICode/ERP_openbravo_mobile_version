@@ -259,6 +259,17 @@ void main() {
       final now = DateTime.now();
       final current = DateTime(now.year, now.month);
       final previous = DateTime(now.year, now.month - 1);
+      final created = LeaveRequest(
+        id: 'leave-new',
+        title: 'Cuti baru',
+        status: LeaveStatus.pending,
+        submittedAt: DateTime(now.year, now.month, 20, 8),
+        startDate: DateTime(now.year, now.month, 24),
+        endDate: DateTime(now.year, now.month, 24),
+        totalDays: 1,
+        reason: 'Keperluan baru.',
+        ownerId: _me.userId,
+      );
       final router = GoRouter(
         initialLocation: Routes.leaveRequest,
         routes: [
@@ -271,8 +282,14 @@ void main() {
                 builder: (context, _) => Scaffold(
                   body: Center(
                     child: TextButton(
-                      onPressed: () =>
-                          context.pop((month: previous, message: '')),
+                      onPressed: () => context.pop((
+                        request: created,
+                        month: DateTime(
+                          created.startDate.year,
+                          created.startDate.month,
+                        ),
+                        message: '',
+                      )),
                       child: const Text('finish-create'),
                     ),
                   ),
@@ -300,28 +317,16 @@ void main() {
       expect(repository.myRequestLoads, 1);
 
       // Stands in for the row the server returns after a successful submit.
-      rows.add(
-        LeaveRequest(
-          id: 'leave-new',
-          title: 'Cuti baru',
-          status: LeaveStatus.pending,
-          submittedAt: DateTime(now.year, now.month, 20, 8),
-          startDate: DateTime(now.year, now.month, 24),
-          endDate: DateTime(now.year, now.month, 24),
-          totalDays: 1,
-          reason: 'Keperluan baru.',
-          ownerId: _me.userId,
-        ),
-      );
+      rows.add(created);
 
       await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
       await tester.tap(find.text('finish-create'));
       await tester.pumpAndSettle();
 
-      // The form returns a previous month, but the list must snap back to the
-      // current month and refetch so the new row is visible.
-      expect(repository.myRequestLoads, 2);
+      // The form returned the created request; the list inserts it in memory
+      // without refetching and shows the row on the current month.
+      expect(repository.myRequestLoads, 1);
       expect(repository.lastMonth, current);
       expect(find.text('Cuti baru'), findsOneWidget);
       expect(find.text(AppStrings.formatMonthYearLong(current)), findsWidgets);

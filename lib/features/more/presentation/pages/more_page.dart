@@ -37,7 +37,11 @@ final List<_MoreModule> _favorites = [
     route: Routes.payslip,
   ),
   const _MoreModule(AppStrings.moreCustomer, Icons.groups_rounded),
-  const _MoreModule(AppStrings.morePurchaseRequest, Icons.receipt_long_rounded),
+  const _MoreModule(
+    AppStrings.morePurchaseRequest,
+    Icons.receipt_long_rounded,
+    route: Routes.purchaseRequest,
+  ),
 ];
 
 const List<_MoreModule> _humanResources = [
@@ -107,8 +111,16 @@ const List<_MoreModule> _sales = [
 ];
 
 const List<_MoreModule> _procurement = [
-  _MoreModule(AppStrings.morePurchaseRequest, Icons.receipt_long_rounded),
-  _MoreModule(AppStrings.morePurchaseOrder, Icons.shopping_bag_rounded),
+  _MoreModule(
+    AppStrings.morePurchaseRequest,
+    Icons.receipt_long_rounded,
+    route: Routes.purchaseRequest,
+  ),
+  _MoreModule(
+    AppStrings.morePurchaseOrder,
+    Icons.shopping_bag_rounded,
+    route: Routes.purchaseOrder,
+  ),
   _MoreModule(AppStrings.moreSupplier, Icons.store_rounded),
   _MoreModule(AppStrings.moreGoodsReceipt, Icons.inventory_2_rounded),
 ];

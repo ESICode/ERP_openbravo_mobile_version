@@ -393,8 +393,7 @@ class ActivityCard extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await ref.read(activityRepositoryProvider).complete(activity.id);
-      ref.invalidate(activityListProvider);
+      await ref.read(activityListProvider.notifier).complete(activity);
       if (context.mounted) {
         _showMessage(context, AppStrings.activityCompleteSuccess);
       }
@@ -411,10 +410,7 @@ class ActivityCard extends ConsumerWidget {
     if (reason == null || !context.mounted) return;
 
     try {
-      await ref
-          .read(activityRepositoryProvider)
-          .cancel(activity.id, reason: reason);
-      ref.invalidate(activityListProvider);
+      await ref.read(activityListProvider.notifier).cancel(activity, reason);
       if (context.mounted) {
         _showMessage(context, AppStrings.activityCancelSuccess);
       }

@@ -164,7 +164,7 @@ class _ActivityTaskCreatePageState
           ? const <String>[]
           : await repository.uploadAttachments(_attachments);
 
-      await repository.createTask(
+      final task = await repository.createTask(
         activityId: widget.activityId,
         title: title,
         description: description,
@@ -173,10 +173,9 @@ class _ActivityTaskCreatePageState
       );
       if (!mounted) return;
 
-      ref.invalidate(activityDetailProvider(widget.activityId));
-      ref.invalidate(activityListProvider);
+      final value = (task: task, message: AppStrings.activityTaskCreateSuccess);
       if (context.canPop()) {
-        context.pop(AppStrings.activityTaskCreateSuccess);
+        context.pop(value);
       } else {
         context.go(Routes.activityDetailPath(widget.activityId));
       }

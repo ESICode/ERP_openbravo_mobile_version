@@ -298,7 +298,6 @@ class _OpportunityTaskCreatePageState
 
     setState(() => _saving = true);
     try {
-      final repository = ref.read(opportunityRepositoryProvider);
       final task = _isEditing
           ? widget.initialTask!.copyWith(
               documentNumber: _document.text.trim(),
@@ -335,10 +334,21 @@ class _OpportunityTaskCreatePageState
               createdAt: DateTime.now(),
             );
 
+      final targetId = task.opportunityId;
       if (_isEditing) {
-        await repository.updateTask(task);
+        final initial = widget.initialTask!;
+        await ref
+            .read(opportunityTasksProvider(targetId).notifier)
+            .updateTask(task);
+        if (initial.opportunityId != targetId) {
+          ref
+              .read(opportunityTasksProvider(initial.opportunityId).notifier)
+              .removeTaskFromState(initial.id);
+        }
       } else {
-        await repository.saveTask(task);
+        await ref
+            .read(opportunityTasksProvider(targetId).notifier)
+            .saveTask(task);
       }
       if (!mounted) return;
       _leave(saved: true);
