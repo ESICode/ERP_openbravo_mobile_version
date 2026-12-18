@@ -54,6 +54,17 @@ jobs:
       - name: Flutter version
         run: flutter --version
 
+      - name: Select newest installed Xcode
+        run: |
+          xcode_app="$(find /Applications -maxdepth 1 -name 'Xcode*.app' -print | sort -V | tail -n 1)"
+          if [ -z "$xcode_app" ]; then
+            echo "::error::No Xcode installation found in /Applications."
+            exit 1
+          fi
+          echo "Selecting $xcode_app"
+          sudo xcode-select -s "$xcode_app/Contents/Developer"
+          xcodebuild -version
+
       - name: Install dependencies
         run: flutter pub get
 
